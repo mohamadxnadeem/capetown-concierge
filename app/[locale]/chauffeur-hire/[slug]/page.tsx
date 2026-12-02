@@ -347,8 +347,6 @@ export default async function ChauffeurServiceDetailPage({ params }: PageProps) 
 
   // ─────────────────────────────────────────────
   // FIX 11: EXPANDED STRUCTURED DATA
-  // Added: AggregateRating (unlocks star ratings in SERPs)
-  // Added: LocalBusiness (reinforces local SEO)
   // Fixed: Service schema now uses getSeoKeyword as the name
   // Fixed: FAQPage now has 8 specific questions instead of 4 generic ones
   // ─────────────────────────────────────────────
@@ -361,10 +359,7 @@ export default async function ChauffeurServiceDetailPage({ params }: PageProps) 
         name: keyword,
         image: [schemaImage],
         description: getShortVehicleDescription(car, tt),
-        brand: {
-          "@type": "Brand",
-          name: brand.name,
-        },
+        brand: businessRef,
         category: car.category || car.vehicle_type || "Luxury Chauffeur Vehicle",
         url: canonicalUrl,
         ...(numericPrice

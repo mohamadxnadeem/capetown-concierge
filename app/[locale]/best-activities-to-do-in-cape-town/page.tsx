@@ -4,7 +4,7 @@ import { brand } from "../../../lib/brand";
 import BestActivitiesPage from "../../../components/sections/cape-town-activities/BestActivitiesPage";
 import { localizeMetadata } from "../../../lib/i18n/metadata";
 import { localeFromParam } from "../../../lib/i18n/config";
-import { withInLanguage } from "../../../lib/seo";
+import { businessRef, withInLanguage } from "../../../lib/seo";
 
 import { serverT, setRequestLocale } from "../../../lib/i18n/server";
 import { enT } from "../../../lib/i18n/messages";
@@ -164,10 +164,7 @@ export default async function BestActivitiesToDoInCapeTownPage({ params }: { par
         description:
           "A complete guide to the best activities in Cape Town including Table Mountain, Cape Peninsula, wine tours, helicopter rides, safari day trips, and private chauffeur-driven experiences.",
         image: [`${SITE_URL}/images/activities/table-mountain.jpg`],
-        author: {
-          "@type": "Organization",
-          name: brand.name,
-        },
+        author: businessRef,
         publisher: {
           "@type": "Organization",
           name: brand.name,

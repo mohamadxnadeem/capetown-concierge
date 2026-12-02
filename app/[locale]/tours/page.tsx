@@ -14,7 +14,7 @@ import { HUB_FAQS, HUB_LINKS } from "../../../lib/tourHub";
 import { TOUR_ORDER, TOUR_SEO, getTourSeo } from "../../../lib/tourSeo";
 import { localizeMetadata } from "../../../lib/i18n/metadata";
 import { localeFromParam } from "../../../lib/i18n/config";
-import { withInLanguage } from "../../../lib/seo";
+import { businessRef, withInLanguage } from "../../../lib/seo";
 
 import { serverT, setRequestLocale } from "../../../lib/i18n/server";
 import { enT } from "../../../lib/i18n/messages";
@@ -251,24 +251,7 @@ export default async function PrivateToursLandingPage({ params }: { params: Prom
         "@type": "Service",
         name: "Best Private Tours in Cape Town",
         serviceType: "Private Chauffeur Tours",
-        provider: {
-          "@type": "LocalBusiness",
-          name: brand.name,
-          url: SITE_URL,
-          telephone: brand.phone,
-          address: {
-            "@type": "PostalAddress",
-            addressLocality: brand.address.locality,
-            addressRegion: brand.address.region,
-            addressCountry: brand.address.country,
-          },
-          geo: {
-            "@type": "GeoCoordinates",
-            latitude: brand.geo.lat,
-            longitude: brand.geo.lng,
-          },
-          priceRange: "$$$$",
-        },
+        provider: businessRef,
         areaServed: [
           { "@type": "City", name: "Cape Town" },
           { "@type": "State", name: "Western Cape" },

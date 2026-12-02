@@ -5,6 +5,7 @@ import styled from "styled-components";
 import { trackWhatsAppClick } from "../../lib/tracking";
 import { buildWhatsAppLink, buildGeneralWhatsAppMessage } from "../../lib/whatsapp";
 import { brand } from "../../lib/brand";
+import { GOOGLE_BUSINESS_PROFILE_URL } from "../../lib/seo";
 import EnquiryForm from "./EnquiryForm";
 
 import { useT } from "../../lib/i18n/LocaleContext";
@@ -136,6 +137,12 @@ export default function ContactContent() {
           {tt("ContactContent.you-can-also-reach-us")}{" "}
           <a href={tt.path(`mailto:${brand.contactEmail}`)}>
             {brand.contactEmail}
+          </a>
+        </Detail>
+
+        <Detail>
+          <a href={GOOGLE_BUSINESS_PROFILE_URL} target="_blank" rel="noopener">
+            {tt("ContactContent.find-us-on-google")}
           </a>
         </Detail>
       </Card>

@@ -6,7 +6,7 @@ import { brand } from "../../../lib/brand";
 import ItineraryPage from "../../../components/sections/cape-town-itinerary/ItineraryPage";
 import { localizeMetadata } from "../../../lib/i18n/metadata";
 import { localeFromParam } from "../../../lib/i18n/config";
-import { withInLanguage } from "../../../lib/seo";
+import { businessRef, withInLanguage } from "../../../lib/seo";
 
 import { serverT, setRequestLocale } from "../../../lib/i18n/server";
 const SITE_URL = brand.siteUrl;
@@ -71,10 +71,7 @@ export default async function SevenDayCapeTownItineraryPage({ params }: { params
         description:
           "A complete 7 day Cape Town itinerary covering Table Mountain, Cape Peninsula, Cape Winelands, beaches, and luxury private experiences.",
         image: [`${SITE_URL}/images/itinerary/cape-point.jpg`],
-        author: {
-          "@type": "Organization",
-          name: brand.name,
-        },
+        author: businessRef,
         publisher: {
           "@type": "Organization",
           name: brand.name,
