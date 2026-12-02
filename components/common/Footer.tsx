@@ -10,6 +10,7 @@ import { buildWhatsAppLink, buildGeneralWhatsAppMessage } from "../../lib/whatsa
 import { buildLocalizedGeneralMessage } from "../../lib/whatsapp";
 import { useLocale, useLocalePath, useT } from "../../lib/i18n/LocaleContext";
 import { brand } from "../../lib/brand";
+import { GOOGLE_BUSINESS_PROFILE_URL } from "../../lib/seo";
 
 const footerWhatsappLink = "https://wa.me/27636746131?text=Hi%2C+I%27d+like+to+book+a+luxury+chauffeur+or+private+tour+in+Cape+Town.+Please+assist.";
 
@@ -179,6 +180,19 @@ const SocialLink = styled.a`
   }
 `;
 
+const GoogleReviewsLink = styled.a`
+  display: inline-block;
+  margin-bottom: 20px;
+  color: #C6A664;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+`;
+
 const Bottom = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -293,6 +307,14 @@ export default function Footer() {
         <div style={{ marginBottom: "16px" }}>
           <GoogleRatingBadge />
         </div>
+
+        <GoogleReviewsLink
+          href={GOOGLE_BUSINESS_PROFILE_URL}
+          target="_blank"
+          rel="noopener"
+        >
+          {t("footer.readGoogleReviews")}
+        </GoogleReviewsLink>
 
         {brand.social &&
         (brand.social.instagram ||

@@ -13,81 +13,27 @@ const SITE_URL = brand.siteUrl;
 export const BUSINESS_ID = `${SITE_URL}/#business`;
 export const businessRef = { "@id": BUSINESS_ID };
 
-/** King Mo's Google Business Profile. */
-export const GOOGLE_BUSINESS_PROFILE_URL = "https://share.google/xrWoPQWHwQYfzukgz";
+/** Our Google Business Profile. */
+export const GOOGLE_BUSINESS_PROFILE_URL = "https://share.google/wBpVLrncOCcj32BUk";
 
-/** Real profiles only (no wa.me links). */
-export const businessSameAs: string[] = [
-  GOOGLE_BUSINESS_PROFILE_URL,
-  brand.social?.facebook,
-  brand.social?.instagram,
-  brand.social?.tiktok,
-  brand.social?.youtube,
-].filter((u): u is string => Boolean(u));
-
-export function buildBusinessSchema(locale: Locale = "en") {
-  return withInLanguage({
+/** The one business entity for the whole site, identical in every locale. */
+export function buildBusinessSchema() {
+  return {
     "@context": "https://schema.org",
-    "@type": ["LocalBusiness", "TravelAgency"],
+    "@type": "LocalBusiness",
     "@id": BUSINESS_ID,
-    name: brand.name,
+    name: "Cape Town Concierge",
+    legalName: "WHY CAPE TOWN (Pty) Ltd",
     url: SITE_URL,
-    logo: `${SITE_URL}${brand.logoPath}`,
-    image: `${SITE_URL}${brand.heroImagePath}`,
-    description: `${brand.name} offers private chauffeur hire, private day tours, multi-day trips and airport transfers across ${brand.address.locality} and the ${brand.address.region}.`,
-    telephone: brand.phone,
-    email: brand.contactEmail,
-    priceRange: "$$$$",
-    currenciesAccepted: "ZAR, USD",
-    paymentAccepted: "Cash, EFT, Credit Card",
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: brand.address.locality,
-      addressRegion: brand.address.region,
-      postalCode: brand.address.postalCode,
-      addressCountry: brand.address.country,
-    },
-    geo: {
-      "@type": "GeoCoordinates",
-      latitude: brand.geo.lat,
-      longitude: brand.geo.lng,
-    },
-    areaServed: [
-      { "@type": "City", name: "Cape Town" },
-      { "@type": "State", name: "Western Cape" },
+    telephone: "+27636746131",
+    areaServed: { "@type": "City", name: "Cape Town" },
+    hasMap: GOOGLE_BUSINESS_PROFILE_URL,
+    sameAs: [
+      GOOGLE_BUSINESS_PROFILE_URL,
+      "https://www.instagram.com/capetown_concierge_official",
+      "https://www.tiktok.com/@capetown_concierge",
     ],
-    hasOfferCatalog: {
-      "@type": "OfferCatalog",
-      name: "Private Chauffeur Hire, Tours and Airport Transfers",
-      itemListElement: [
-        {
-          "@type": "Offer",
-          itemOffered: {
-            "@type": "Service",
-            name: "Chauffeur Hire in Cape Town",
-            url: `${SITE_URL}/chauffeur-hire`,
-          },
-        },
-        {
-          "@type": "Offer",
-          itemOffered: {
-            "@type": "Service",
-            name: "Private Tours in Cape Town",
-            url: `${SITE_URL}/tours`,
-          },
-        },
-        {
-          "@type": "Offer",
-          itemOffered: {
-            "@type": "Service",
-            name: "Private Airport Transfers in Cape Town",
-            url: `${SITE_URL}/airport-transfers-cape-town`,
-          },
-        },
-      ],
-    },
-    sameAs: businessSameAs,
-  }, locale);
+  };
 }
 
 /**

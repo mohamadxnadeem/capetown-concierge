@@ -36,7 +36,7 @@ export default function SiteDocument({
   locale: Locale;
   children: React.ReactNode;
 }>) {
-  const localBusinessSchema = buildBusinessSchema(locale);
+  const localBusinessSchema = buildBusinessSchema();
   return (
     <html
       lang={HTML_LANG[locale]}

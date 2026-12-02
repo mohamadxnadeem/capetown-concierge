@@ -6,7 +6,7 @@ import { brand } from "../../../lib/brand";
 import WineFarmsPage from "../../../components/sections/wine-farms/WineFarmsPage";
 import { localizeMetadata } from "../../../lib/i18n/metadata";
 import { localeFromParam } from "../../../lib/i18n/config";
-import { withInLanguage } from "../../../lib/seo";
+import { businessRef, withInLanguage } from "../../../lib/seo";
 
 import { serverT, setRequestLocale } from "../../../lib/i18n/server";
 const SITE_URL = brand.siteUrl;
@@ -75,10 +75,7 @@ export default async function BestWineFarmsInCapeTownPage({ params }: { params: 
         description:
           "A complete guide to the best wine farms near Cape Town, including luxury estates, family-friendly farms, and scenic wine routes.",
         image: [`${SITE_URL}/images/wine/graff.jpg`],
-        author: {
-          "@type": "Organization",
-          name: brand.name,
-        },
+        author: businessRef,
         publisher: {
           "@type": "Organization",
           name: brand.name,
