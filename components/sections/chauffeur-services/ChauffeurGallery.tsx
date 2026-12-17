@@ -13,9 +13,10 @@ type Props = {
   altName?: string;
 };
 
-const fadeIn = keyframes`
-  from { opacity: 0; transform: scale(1.02); }
-  to { opacity: 1; transform: scale(1); }
+const fadeFromBlack = keyframes`
+  0% { opacity: 0; }
+  35% { opacity: 0; }
+  100% { opacity: 1; }
 `;
 
 const cinematicPan = keyframes`
@@ -40,7 +41,7 @@ const MainStage = styled.div`
   position: relative;
   border-radius: 24px;
   overflow: hidden;
-  background: ${({ theme }) => theme.colors.backgroundSoft};
+  background: #000;
   box-shadow: ${({ theme }) => theme.shadows.card};
 `;
 
@@ -58,7 +59,7 @@ const MainImageFrame = styled.div`
 const ActiveImageLayer = styled.div`
   position: absolute;
   inset: 0;
-  animation: ${fadeIn} 0.5s ease;
+  animation: ${fadeFromBlack} 0.9s ease;
 `;
 
 const CinematicLayer = styled.div`
@@ -145,7 +146,7 @@ const ThumbButton = styled.button<{ $active: boolean }>`
   border-radius: 16px;
   overflow: hidden;
   cursor: pointer;
-  background: linear-gradient(135deg, rgba(11, 91, 51, 0.12), rgba(6, 62, 35, 0.06));
+  background: #000;
   box-shadow: ${({ theme, $active }) =>
     $active ? theme.shadows.card : theme.shadows.soft};
   outline: ${({ $active, theme }) =>
