@@ -35,8 +35,8 @@ export const SHARED_TRUST_BADGES = (tt: TFunction): TrustBadge[] => ([
     icon: "shield",
   },
   {
-    title: tt("vehicleTrustBadges.free-cancellation-72-hours"),
-    subtitle: tt("vehicleTrustBadges.single-day-bookings-full-policy"),
+    title: tt("vehicleTrustBadges.flexible-date-changes"),
+    subtitle: tt("vehicleTrustBadges.move-your-dates-free-up-to-7-days-before"),
     icon: "calendar-check",
     href: "/cancellation-policy",
   },

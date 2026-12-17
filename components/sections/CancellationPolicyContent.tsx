@@ -111,40 +111,32 @@ export default function CancellationPolicyContent() {
       <Article>
         <Eyebrow>{brand.name}</Eyebrow>
         <Title>{tt("CancellationPolicyContent.cancellation-policy")}</Title>
-        <Updated>{tt("CancellationPolicyContent.last-updated-25-june-2026")}</Updated>
+        <Updated>{tt("CancellationPolicyContent.last-updated")}</Updated>
 
         <Lead>
           {tt("CancellationPolicyContent.this-policy-explains-how-cancellations")}</Lead>
 
-        <SectionHeading>{tt("CancellationPolicyContent.1-chauffeur-hire-day-tours")}</SectionHeading>
+        <SectionHeading>{tt("CancellationPolicyContent.s1-title")}</SectionHeading>
         <Paragraph>
-          {tt("CancellationPolicyContent.bookings-for-chauffeur-services-and")}</Paragraph>
+          {tt("CancellationPolicyContent.s1-intro")}</Paragraph>
         <List>
           <li>
-            <strong>{tt("CancellationPolicyContent.more-than-72-hours-before")}</strong>{tt("CancellationPolicyContent.free-cancellation-full-refund-of")}</li>
+            <strong>{tt("CancellationPolicyContent.s1-t1")}</strong>{tt("CancellationPolicyContent.s1-d1")}</li>
           <li>
-            <strong>{tt("CancellationPolicyContent.between-48-and-72-hours")}</strong>{tt("CancellationPolicyContent.50-of-the-trip-fee")}</li>
+            <strong>{tt("CancellationPolicyContent.s1-t2")}</strong>{tt("CancellationPolicyContent.s1-d2")}</li>
           <li>
-            <strong>{tt("CancellationPolicyContent.less-than-48-hours-before")}</strong>{tt("CancellationPolicyContent.the-full-trip-fee-is")}</li>
+            <strong>{tt("CancellationPolicyContent.s1-t3")}</strong>{tt("CancellationPolicyContent.s1-d3")}</li>
           <li>
-            <strong>{tt("CancellationPolicyContent.no-show-on-the-day")}</strong>{tt("CancellationPolicyContent.the-full-trip-fee-is-2")}</li>
-        </List>
-        <Paragraph>
-          {tt("CancellationPolicyContent.flight-delays-medical-emergencies-and")}</Paragraph>
-
-        <SectionHeading>{tt("CancellationPolicyContent.2-airport-transfers")}</SectionHeading>
-        <List>
+            {tt("CancellationPolicyContent.s1-multiday")}</li>
           <li>
-            <strong>{tt("CancellationPolicyContent.more-than-24-hours-before")}</strong>{tt("CancellationPolicyContent.free-cancellation")}</li>
+            {tt("CancellationPolicyContent.s1-bereavement")}</li>
           <li>
-            <strong>{tt("CancellationPolicyContent.less-than-24-hours-before")}</strong>{tt("CancellationPolicyContent.50-of-the-transfer-fee")}</li>
-          <li>
-            <strong>{tt("CancellationPolicyContent.no-show")}</strong>{tt("CancellationPolicyContent.full-transfer-fee-is-due")}</li>
+            {tt("CancellationPolicyContent.s1-flight-weather")}</li>
           <li>
             {tt("CancellationPolicyContent.flight-tracked-airport-transfers-automatically")}</li>
         </List>
 
-        <SectionHeading>{tt("CancellationPolicyContent.3-villa-hotel-stays")}</SectionHeading>
+        <SectionHeading>{tt("CancellationPolicyContent.s2-title")}</SectionHeading>
         <Paragraph>
           {tt("CancellationPolicyContent.accommodation-cancellations-follow-the-individual")}</Paragraph>
         <List>
@@ -160,25 +152,27 @@ export default function CancellationPolicyContent() {
         <Paragraph>
           {tt("CancellationPolicyContent.where-a-villa-or-hotel")}</Paragraph>
 
-        <SectionHeading>{tt("CancellationPolicyContent.4-combined-trip-packages")}</SectionHeading>
+        <SectionHeading>{tt("CancellationPolicyContent.s3-title")}</SectionHeading>
         <Paragraph>
           {tt("CancellationPolicyContent.where-a-booking-includes-a")}</Paragraph>
 
-        <SectionHeading>{tt("CancellationPolicyContent.5-changes-re-scheduling")}</SectionHeading>
+        <SectionHeading>{tt("CancellationPolicyContent.s4-title")}</SectionHeading>
         <Paragraph>
           {tt("CancellationPolicyContent.we-ll-always-try-to")}</Paragraph>
         <List>
           <li>
-            {tt("CancellationPolicyContent.chauffeur-and-tour-re-scheduling")}</li>
+            {tt("CancellationPolicyContent.s4-chauffeur")}</li>
           <li>
             {tt("CancellationPolicyContent.accommodation-date-changes-are-subject")}</li>
         </List>
 
-        <SectionHeading>{tt("CancellationPolicyContent.6-refunds")}</SectionHeading>
+        <SectionHeading>{tt("CancellationPolicyContent.s5-title")}</SectionHeading>
         <Paragraph>
           {tt("CancellationPolicyContent.refunds-are-processed-to-the")}</Paragraph>
+        <Paragraph>
+          {tt("CancellationPolicyContent.s5-deductions")}</Paragraph>
 
-        <SectionHeading>{tt("CancellationPolicyContent.7-our-right-to-cancel")}</SectionHeading>
+        <SectionHeading>{tt("CancellationPolicyContent.s6-title")}</SectionHeading>
         <Paragraph>
           {tt("CancellationPolicyContent.on-very-rare-occasions-we")}</Paragraph>
         <List>
@@ -188,7 +182,7 @@ export default function CancellationPolicyContent() {
             {tt("CancellationPolicyContent.if-no-acceptable-alternative-can")}</li>
         </List>
 
-        <SectionHeading>{tt("CancellationPolicyContent.8-how-to-cancel-or")}</SectionHeading>
+        <SectionHeading>{tt("CancellationPolicyContent.s7-title")}</SectionHeading>
         <Paragraph>
           {tt("CancellationPolicyContent.the-fastest-way-to-change")}</Paragraph>
         <ContactBlock>
@@ -200,7 +194,7 @@ export default function CancellationPolicyContent() {
           <br />
           {tt("CancellationPolicyContent.please-include-your-booking-reference")}</ContactBlock>
 
-        <SectionHeading>{tt("CancellationPolicyContent.9-changes-to-this-policy")}</SectionHeading>
+        <SectionHeading>{tt("CancellationPolicyContent.s8-title")}</SectionHeading>
         <Paragraph>
           {tt("CancellationPolicyContent.we-may-update-this-policy")}</Paragraph>
       </Article>

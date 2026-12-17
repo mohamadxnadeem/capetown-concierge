@@ -1,6 +1,7 @@
 import { Car, FaqItem } from "./types";
 export { buildWhatsAppLink } from "../../../lib/whatsapp";
 import { brand } from "../../../lib/brand";
+import { FULL_DAY_HOURS } from "../../../lib/serviceHours";
 
 import { enT } from "../../../lib/i18n/messages";
 import type { TFunction } from "../../../lib/i18n/messages";
@@ -30,16 +31,61 @@ export function formatPrice(price?: string | number, tt: TFunction = enT) {
   return isNaN(num) || num === 0 ? "" : tt("utils.from-r-per-day", { toLocaleString: Math.round(num).toLocaleString() });
 }
 
+function toPositive(raw?: string | number | null): number {
+  if (raw === undefined || raw === null || raw === "") return 0;
+  const num = Number(String(raw).replace(/[^0-9.]/g, ""));
+  return Number.isFinite(num) && num > 0 ? num : 0;
+}
+
+/** The one day rate used everywhere: car.price, falling back to car.price_from. 0 when neither is set. */
 export function getBaseDailyRate(
   price?: string | number,
   priceFrom?: string | number
 ) {
-  const raw = price ?? priceFrom;
-  const numeric = Number(raw);
-  if (raw === undefined || raw === null || raw === "" || Number.isNaN(numeric)) {
-    return 0;
+  return toPositive(price) || toPositive(priceFrom);
+}
+
+export function getRateAmount(car: Car): number {
+  return getBaseDailyRate(car.price, car.price_from);
+}
+
+/** Keeps acronyms such as SUV in capitals and lowercases ordinary words. */
+const KNOWN_ACRONYMS = new Set(["suv", "mpv", "vip", "4x4", "rv"]);
+export function formatVehicleType(type?: string): string {
+  const raw = (type || "").trim();
+  if (!raw) return "vehicle";
+  return raw
+    .split(/\s+/)
+    .map((w) =>
+      KNOWN_ACRONYMS.has(w.toLowerCase()) || (w.length > 1 && w.length <= 4 && w === w.toUpperCase() && /[A-Z]/.test(w))
+        ? w.toUpperCase()
+        : w.toLowerCase()
+    )
+    .join(" ");
+}
+
+// Letters pronounced with a leading vowel sound when spoken out (S-U-V = "an ess-you-vee").
+const VOWEL_SOUND_LETTERS = new Set("AEFHILMNORSX".split(""));
+
+/** "a" or "an" for the given phrase, by sound. Handles acronyms (an SUV, a VIP) and names (an Audi). */
+export function articleFor(text: string): "a" | "an" {
+  const first = text.trim().split(/\s+/)[0] || "";
+  if (!first) return "a";
+  if (/^[A-Z0-9]{2,}$/.test(first) && /[A-Z]/.test(first)) {
+    return VOWEL_SOUND_LETTERS.has(first[0]) ? "an" : "a";
   }
-  return numeric;
+  const w = first.toLowerCase();
+  if (/^(uni|use|usu|eu|one|ubi)/.test(w)) return "a";
+  if (/^(hour|honest|heir)/.test(w)) return "an";
+  return /^[aeiou]/.test(w) ? "an" : "a";
+}
+
+export function withArticle(text: string): string {
+  return `${articleFor(text)} ${text}`;
+}
+
+export function capitalise(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 export function getDiscountPercent(days: number) {
@@ -57,7 +103,7 @@ export function calculateDiscountedRate(baseRate: number, discountPercent: numbe
 
 // Shared copy helpers. Everything vehicle specific comes from the car record.
 export const FULL_DAY_HOURS_LINE =
-  (tt: TFunction) => (tt("utils.each-full-day-is-up"));
+  (tt: TFunction) => (tt("utils.each-full-day-is-up", { hours: FULL_DAY_HOURS }));
 
 // "Mercedes S Class with driver" -> "Mercedes S Class"
 export function getVehicleName(car: Car): string {
@@ -72,9 +118,8 @@ export function getSeoKeyword(car: Car): string {
 
 // "R7,850" from the live record, or "" when there is no price
 export function getDayRate(car: Car): string {
-  const raw = car.price ?? car.price_from;
-  const num = Number(String(raw ?? "").replace(/[^0-9.]/g, ""));
-  if (!num || Number.isNaN(num)) return "";
+  const num = getRateAmount(car);
+  if (!num) return "";
   return `R${Math.round(num).toLocaleString("en-US")}`;
 }
 
@@ -92,21 +137,21 @@ export function buildFaqs(car: Car, tt: TFunction): FaqItem[] {
 
   return [
     {
-      question: tt("utils.how-much-does-a-with", { name }),
+      question: tt("utils.how-much-does-a-with", { aname: withArticle(name) }),
       answer: rate
         ? tt("utils.hiring-the-with-a-private", { name, rate, FULL_DAY_HOURS_LINE: FULL_DAY_HOURS_LINE(tt) })
         : tt("utils.pricing-for-the-with-a", { name }),
     },
     {
       question: tt("utils.how-long-is-a-full"),
-      answer: tt("utils.up-to-8-hours-and"),
+      answer: tt("utils.up-to-8-hours-and", { hours: FULL_DAY_HOURS }),
     },
     {
-      question: tt("utils.can-i-book-a-chauffeur", { name }),
+      question: tt("utils.can-i-book-a-chauffeur", { aname: withArticle(name) }),
       answer: tt("utils.yes-your-chauffeur-tracks-your", { name }),
     },
     {
-      question: tt("utils.can-i-hire-a-with", { name }),
+      question: tt("utils.can-i-hire-a-with", { aname: withArticle(name) }),
       answer: tt("utils.yes-the-cape-peninsula-is"),
     },
     {

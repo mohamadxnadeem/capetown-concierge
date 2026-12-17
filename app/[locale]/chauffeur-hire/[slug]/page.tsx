@@ -8,6 +8,7 @@ import { getContent, overlayContent } from "../../../../lib/i18n/slugs";
 import ChauffeurDetailView from "../../../../components/sections/chauffeur-services/ChauffeurDetailView";
 import {
   buildFaqs,
+  getRateAmount,
   getSeoKeyword,
   getVehicleMetaDescription,
   getVehicleMetaTitle,
@@ -166,7 +167,7 @@ function getVehicleImageAlt(car: Car) {
 }
 
 function getFormattedDailyRate(car: Car, tt: TFunction) {
-  return formatPrice(car.price, tt);
+  return formatPrice(getRateAmount(car), tt);
 }
 
 function getPageTitle(car: Car) {
@@ -202,7 +203,7 @@ function mapRelatedVehicles(cars: Car[], currentSlug: string, tt: TFunction): Re
         truncateText(car.body, 120) ||
         tt("slug.premium-chauffeur-driven-vehicle-for"),
       seats: car.number_of_seats,
-      price: formatPrice(car.price, tt),
+      price: formatPrice(getRateAmount(car), tt),
       href: vehicleHref(car.slug),
     }));
 }
@@ -342,7 +343,7 @@ export default async function ChauffeurServiceDetailPage({ params }: PageProps) 
   const pageTitle = getPageTitle(car);
   const pageDescription = getPageDescription(car);
   const keyword = getSeoKeyword(car);
-  const numericPrice = car.price;
+  const numericPrice = getRateAmount(car);
   const vehicleFaqs = buildFaqs(car, tt);
 
   // ─────────────────────────────────────────────
@@ -372,7 +373,7 @@ export default async function ChauffeurServiceDetailPage({ params }: PageProps) 
               offers: {
                 "@type": "Offer",
                 priceCurrency: "ZAR",
-                price: Math.round(Number(String(numericPrice).replace(/[^0-9.]/g, ""))),
+                price: Math.round(numericPrice),
                 availability: "https://schema.org/InStock",
                 url: canonicalUrl,
               },

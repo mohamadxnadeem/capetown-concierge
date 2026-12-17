@@ -12,6 +12,10 @@ import {
   getDayRate,
   getVehicleName,
   getBaseDailyRate,
+  getRateAmount,
+  formatVehicleType,
+  withArticle,
+  capitalise,
   getPrimaryImage,
   stripHtml,
 } from "./utils";
@@ -59,14 +63,14 @@ function buildAuthorityCards(car: Car, tt: TFunction) {
   const name = getVehicleName(car);
   const seats = car.number_of_seats;
   const rate = getDayRate(car);
-  const type = car.vehicle_type ? car.vehicle_type.toLowerCase() : "vehicle";
+  const type = formatVehicleType(car.vehicle_type);
   const idealFor = car.ideal_for;
 
   const card1 = {
     title: tt("ChauffeurDetailView.chauffeur-cape-town-private-polished", { name }),
     text: seats
-      ? tt("ChauffeurDetailView.a-with-room-for-up", { type, seats, bags: car.luggage_capacity ? ` and ${car.luggage_capacity} ${car.luggage_capacity === 1 ? "bag" : "bags"}` : "" })
-      : tt("ChauffeurDetailView.a-chosen-for-comfort-presence", { type }),
+      ? tt("ChauffeurDetailView.a-with-room-for-up", { A_type: capitalise(withArticle(type)), seats, bags: car.luggage_capacity ? ` and ${car.luggage_capacity} ${car.luggage_capacity === 1 ? "bag" : "bags"}` : "" })
+      : tt("ChauffeurDetailView.a-chosen-for-comfort-presence", { A_type: capitalise(withArticle(type)) }),
   };
 
   const primaryUse =
@@ -92,10 +96,10 @@ function buildAuthorityCards(car: Car, tt: TFunction) {
  */
 function buildAuthorityBody(car: Car, tt: TFunction): string[] {
   const name = getVehicleName(car);
-  const type = car.vehicle_type ? car.vehicle_type.toLowerCase() : "vehicle";
+  const type = formatVehicleType(car.vehicle_type);
   const seats = car.number_of_seats;
 
-  const para1 = tt("ChauffeurDetailView.choosing-a-chauffeur-in-cape", { name, name2: name, type, passengers: seats ? ` for up to ${seats} passengers` : "" });
+  const para1 = tt("ChauffeurDetailView.choosing-a-chauffeur-in-cape", { aname: withArticle(name), name2: name, a_type: withArticle(type), passengers: seats ? ` for up to ${seats} passengers` : "" });
 
   const para2 = tt("ChauffeurDetailView.our-travellers-use-the-for", { name });
 
@@ -115,12 +119,13 @@ const Section = styled.section`
   padding: 64px 0;
 `;
 
-const TwoColGrid = styled.div`
+const TwoColGrid = styled.div<{ $single?: boolean }>`
   display: grid;
   gap: 22px;
 
   @media (min-width: ${({ theme }) => theme.breakpoints.lg}) {
-    grid-template-columns: 1.15fr 0.85fr;
+    grid-template-columns: ${({ $single }) => ($single ? "minmax(0, 720px)" : "1.15fr 0.85fr")};
+    justify-content: ${({ $single }) => ($single ? "center" : "normal")};
     align-items: start;
   }
 `;
@@ -303,7 +308,7 @@ export default function ChauffeurDetailView({
     tt("ChauffeurDetailView.travel-cape-town-in-comfort");
 
   const heroImage = getPrimaryImage(car);
-  const priceUsd = car.price ? Number(String(car.price).replace(/[^0-9.]/g, "")) || undefined : undefined;
+  const priceUsd = getRateAmount(car) || undefined;
 
   const mainWhatsAppLink = `https://wa.me/27636746131?text=${encodeURIComponent(`Hi, I'd like to enquire about the ${safeTitle} chauffeur service. Please assist.`)}`;
 
@@ -323,7 +328,7 @@ export default function ChauffeurDetailView({
   const idealFor =
     car.ideal_for && car.ideal_for.length
       ? car.ideal_for
-      : [tt("ChauffeurDetailView.airport-transfers"), tt("ChauffeurDetailView.cape-peninsula-and-cape-point"), tt("ChauffeurDetailView.winelands-day-tours"), tt("ChauffeurDetailView.business-travel"), tt("ChauffeurDetailView.full-day-hire-in-cape")];
+      : [tt("ChauffeurDetailView.full-day-hire-in-cape"), tt("ChauffeurDetailView.full-stay-bookings"), tt("ChauffeurDetailView.airport-transfers"), tt("ChauffeurDetailView.cape-peninsula-and-cape-point"), tt("ChauffeurDetailView.winelands-day-tours"), tt("ChauffeurDetailView.business-travel")];
 
   // ── FAQs — pass seoKeyword so questions embed the keyword ──
   // buildFaqs is your existing util — we extend it below.
@@ -347,7 +352,7 @@ export default function ChauffeurDetailView({
   // Intro sentence under the H1
   // Uses short_description from CMS if available, otherwise generates
   const dayRate = getDayRate(car);
-  const authorityIntro = tt("ChauffeurDetailView.looking-for-a-chauffeur-in", { car: getVehicleName(car), car2: getVehicleName(car), included: dayRate ? `, from ${dayRate} per day with fuel included` : "", FULL_DAY_HOURS_LINE: FULL_DAY_HOURS_LINE(tt) });
+  const authorityIntro = tt("ChauffeurDetailView.looking-for-a-chauffeur-in", { acar: withArticle(getVehicleName(car)), car2: getVehicleName(car), included: dayRate ? `, from ${dayRate} per day with fuel included` : "", FULL_DAY_HOURS_LINE: FULL_DAY_HOURS_LINE(tt) });
 
   // Expand body — uses car.body from CMS if available, otherwise generates
   // vehicle-specific paragraphs (no more generic identical text)
@@ -380,25 +385,24 @@ export default function ChauffeurDetailView({
 
       <TrustBadges />
 
-      {!!galleryImages.length && (
-        <Section>
-          <Container>
-            <TwoColGrid>
+      <Section>
+        <Container>
+          <TwoColGrid $single={!galleryImages.length}>
+            {!!galleryImages.length && (
               <ChauffeurGallery images={galleryImages} altName={getVehicleName(car)} />
-              <div>
-                <ChauffeurQuickDetails
-                  title={safeTitle}
-                  vehicleType={car.vehicle_type}
-                  seats={car.number_of_seats}
-                  luggage={car.luggage_capacity}
-                  priceUsd={priceUsd}
-                />
-                <ChauffeurDateEnquiry vehicle={safeTitle} />
-              </div>
-            </TwoColGrid>
-          </Container>
-        </Section>
-      )}
+            )}
+            <div>
+              <ChauffeurQuickDetails
+                title={getVehicleName(car)}
+                seats={car.number_of_seats}
+                luggage={car.luggage_capacity}
+                priceUsd={priceUsd}
+              />
+              <ChauffeurDateEnquiry vehicle={safeTitle} />
+            </div>
+          </TwoColGrid>
+        </Container>
+      </Section>
 
       {/*
         AUTHORITY SECTION

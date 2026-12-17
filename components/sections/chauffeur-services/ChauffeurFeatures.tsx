@@ -72,6 +72,26 @@ const FeatureText = styled.p`
 function getBenefitDescription(feature: string, tt: TFunction) {
   const normalized = feature.toLowerCase();
 
+  if (normalized.includes("name board") || normalized.includes("meet and greet")) {
+    return tt("ChauffeurFeatures.name-board-blurb");
+  }
+
+  if (normalized.includes("water")) {
+    return tt("ChauffeurFeatures.water-blurb");
+  }
+
+  if (normalized.includes("fuel")) {
+    return tt("ChauffeurFeatures.fuel-blurb");
+  }
+
+  if (normalized.includes("fully private") || normalized.includes("shared vehicle") || normalized.includes("private vehicle")) {
+    return tt("ChauffeurFeatures.private-vehicle-blurb");
+  }
+
+  if (normalized.includes("well-presented") || (normalized.includes("chauffeur") && !normalized.includes("private chauffeur"))) {
+    return tt("ChauffeurFeatures.chauffeur-blurb");
+  }
+
   if (normalized.includes("private chauffeur")) {
     return tt("ChauffeurFeatures.enjoy-a-more-exclusive-and");
   }
