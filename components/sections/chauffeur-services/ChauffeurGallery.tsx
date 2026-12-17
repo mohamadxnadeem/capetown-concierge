@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import styled, { keyframes } from "styled-components";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import styled, { css, keyframes } from "styled-components";
 import { CarPhoto } from "./types";
 import SmartImage from "../../common/SmartImage";
 
@@ -13,11 +14,22 @@ type Props = {
   altName?: string;
 };
 
-const fadeFromBlack = keyframes`
-  0% { opacity: 0; }
-  35% { opacity: 0; }
-  100% { opacity: 1; }
+const softFadeIn = keyframes`
+  from { opacity: 0; }
+  to { opacity: 1; }
 `;
+
+const FRAME_RATIO = 3 / 2;
+const MAX_CROP = 0.15;
+const CROSSFADE_MS = 450;
+
+type Size = { width: number; height: number };
+
+/** Share of the photo that object-fit: cover would cut off in a 3:2 frame. */
+function coverCrop({ width, height }: Size) {
+  const ratio = width / height;
+  return 1 - Math.min(ratio / FRAME_RATIO, FRAME_RATIO / ratio);
+}
 
 const GalleryWrap = styled.div`
   display: grid;
@@ -35,7 +47,7 @@ const MainStage = styled.div`
   position: relative;
   border-radius: 24px;
   overflow: hidden;
-  background: #000;
+  background: #eef2f0;
   box-shadow: ${({ theme }) => theme.shadows.card};
 `;
 
@@ -43,14 +55,31 @@ const MainImageFrame = styled.div`
   position: relative;
   width: 100%;
   aspect-ratio: 3 / 2;
-  max-height: 620px;
   overflow: hidden;
 `;
 
-const ActiveImageLayer = styled.div`
+/* The photo being shown. It fades in over the previous photo, so there is no dip to a solid colour. */
+const ActiveImageLayer = styled.div<{ $animate: boolean }>`
   position: absolute;
   inset: 0;
-  animation: ${fadeFromBlack} 0.9s ease;
+  background: #eef2f0;
+  ${({ $animate }) =>
+    $animate
+      ? css`
+          animation: ${softFadeIn} ${CROSSFADE_MS}ms ease both;
+        `
+      : ""}
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+/* The photo that was showing, kept underneath while the new one fades in. */
+const PreviousImageLayer = styled.div`
+  position: absolute;
+  inset: 0;
+  background: #eef2f0;
 `;
 
 const ImageLayer = styled.div`
@@ -59,9 +88,24 @@ const ImageLayer = styled.div`
   overflow: hidden;
 `;
 
-/* Show the whole car: no cropping or zoom, black fills any spare space. */
-const FullImage = styled(SmartImage)`
-  background: #000;
+/* Decorative blurred, enlarged copy of the same photo. Fills the frame when the whole photo is shown. */
+const BlurBackdrop = styled.div`
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+
+  img {
+    object-fit: cover;
+    filter: blur(28px);
+    transform: scale(1.15);
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(255, 255, 255, 0.22);
+  }
 `;
 
 const GalleryOverlay = styled.div`
@@ -70,9 +114,9 @@ const GalleryOverlay = styled.div`
   z-index: 1;
   background: linear-gradient(
     180deg,
-    rgba(0, 0, 0, 0.14) 0%,
-    rgba(0, 0, 0, 0.02) 24%,
-    rgba(0, 0, 0, 0.08) 100%
+    rgba(0, 0, 0, 0.06) 0%,
+    rgba(0, 0, 0, 0) 24%,
+    rgba(0, 0, 0, 0.04) 100%
   );
 `;
 
@@ -141,7 +185,7 @@ const ThumbButton = styled.button<{ $active: boolean }>`
   border-radius: 16px;
   overflow: hidden;
   cursor: pointer;
-  background: #000;
+  background: #eef2f0;
   box-shadow: ${({ theme, $active }) =>
     $active ? theme.shadows.card : theme.shadows.soft};
   outline: ${({ $active, theme }) =>
@@ -153,6 +197,51 @@ const ThumbButton = styled.button<{ $active: boolean }>`
   }
 `;
 
+type PhotoProps = {
+  src: string;
+  alt: string;
+  size?: Size;
+  priority?: boolean;
+  onSize: (src: string, size: Size) => void;
+};
+
+/**
+ * One photo in the 3:2 frame. Cover when the crop is small, otherwise the whole photo
+ * over a blurred copy of itself. Until the size is known it is covered, and the image
+ * stays hidden by SmartImage's own fade-in, so the frame never shifts.
+ */
+function MainPhoto({ src, alt, size, priority, onSize }: PhotoProps) {
+  const showWhole = size ? coverCrop(size) > MAX_CROP : false;
+
+  return (
+    <ImageLayer>
+      {showWhole && (
+        <BlurBackdrop aria-hidden="true">
+          <Image
+            src={src}
+            alt=""
+            aria-hidden="true"
+            fill
+            sizes="96px"
+            quality={75}
+            loading="lazy"
+          />
+        </BlurBackdrop>
+      )}
+      <SmartImage
+        src={src}
+        objectFit={showWhole ? "contain" : "cover"}
+        objectPosition="center"
+        alt={alt}
+        priority={priority}
+        sizes="(max-width: 1200px) 100vw, 60vw"
+        transparent={showWhole}
+        onNaturalSize={(natural) => onSize(src, natural)}
+      />
+    </ImageLayer>
+  );
+}
+
 export default function ChauffeurGallery({ images, title = "Vehicle Gallery", altName = "Luxury vehicle" }: Props) {
   const tt = useT();
   const galleryImages = useMemo(
@@ -161,22 +250,32 @@ export default function ChauffeurGallery({ images, title = "Vehicle Gallery", al
   );
 
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [previousIndex, setPreviousIndex] = useState<number | null>(null);
+  const [sizes, setSizes] = useState<Record<string, Size>>({});
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
 
   if (!galleryImages.length) return null;
 
+  const rememberSize = (src: string, size: Size) =>
+    setSizes((prev) => (prev[src] ? prev : { ...prev, [src]: size }));
+
+  const goTo = (next: number) => {
+    if (next === activeImageIndex) return;
+    setPreviousIndex(activeImageIndex);
+    setActiveImageIndex(next);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setPreviousIndex(null), CROSSFADE_MS);
+  };
+
   const activeImage = galleryImages[activeImageIndex]?.cover_photos;
+  const previousImage = previousIndex !== null ? galleryImages[previousIndex]?.cover_photos : undefined;
 
-  const goPrev = () => {
-    setActiveImageIndex((prev) =>
-      prev === 0 ? galleryImages.length - 1 : prev - 1
-    );
-  };
-
-  const goNext = () => {
-    setActiveImageIndex((prev) =>
-      prev === galleryImages.length - 1 ? 0 : prev + 1
-    );
-  };
+  const goPrev = () => goTo(activeImageIndex === 0 ? galleryImages.length - 1 : activeImageIndex - 1);
+  const goNext = () => goTo(activeImageIndex === galleryImages.length - 1 ? 0 : activeImageIndex + 1);
 
   return (
     <GalleryWrap>
@@ -199,18 +298,28 @@ export default function ChauffeurGallery({ images, title = "Vehicle Gallery", al
             </>
           )}
 
-          <ActiveImageLayer key={activeImage}>
-            <ImageLayer>
-              {activeImage && (
-                <FullImage
-                  src={activeImage}
-                  objectFit="contain"
-                  alt={tt("ChauffeurGallery.chauffeur-cape-town-photo", { altName, v: activeImageIndex + 1 })}
-                  priority
-                  sizes="(max-width: 1200px) 100vw, 60vw"
-                />
-              )}
-            </ImageLayer>
+          {previousImage && previousImage !== activeImage && (
+            <PreviousImageLayer aria-hidden="true">
+              <MainPhoto
+                key={previousImage}
+                src={previousImage}
+                alt=""
+                size={sizes[previousImage]}
+                onSize={rememberSize}
+              />
+            </PreviousImageLayer>
+          )}
+
+          <ActiveImageLayer key={activeImage} $animate={previousIndex !== null}>
+            {activeImage && (
+              <MainPhoto
+                src={activeImage}
+                alt={tt("ChauffeurGallery.chauffeur-cape-town-photo", { altName, v: activeImageIndex + 1 })}
+                size={sizes[activeImage]}
+                priority={activeImageIndex === 0}
+                onSize={rememberSize}
+              />
+            )}
             <GalleryOverlay />
           </ActiveImageLayer>
         </MainImageFrame>
@@ -223,13 +332,13 @@ export default function ChauffeurGallery({ images, title = "Vehicle Gallery", al
               key={image.id}
               type="button"
               $active={index === activeImageIndex}
-              onClick={() => setActiveImageIndex(index)}
+              onClick={() => goTo(index)}
               aria-label={tt("ChauffeurGallery.show-image", { v: index + 1 })}
             >
               {image.cover_photos && (
-                <FullImage
+                <SmartImage
                   src={image.cover_photos}
-                  objectFit="contain"
+                  objectFit="cover"
                   alt={tt("ChauffeurGallery.chauffeur-cape-town-photo", { altName, v: index + 1 })}
                   sizes="108px"
                 />

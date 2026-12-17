@@ -16,6 +16,10 @@ type Props = {
   objectFit?: ObjectFit;
   objectPosition?: string;
   className?: string;
+  /** Optional. Called once the image has loaded, with its natural pixel size. */
+  onNaturalSize?: (size: { width: number; height: number }) => void;
+  /** Optional. Drops the pale placeholder background so something behind the image can show through. */
+  transparent?: boolean;
 };
 
 const shimmerSweep = keyframes`
@@ -28,17 +32,15 @@ const subtlePulse = keyframes`
   50% { opacity: 0.9; }
 `;
 
-const Wrapper = styled.div`
+const Wrapper = styled.div<{ $transparent?: boolean }>`
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: linear-gradient(
-    135deg,
-    #eef2f0 0%,
-    #e6ebe8 50%,
-    #eef2f0 100%
-  );
+  background: ${({ $transparent }) =>
+    $transparent
+      ? "transparent"
+      : "linear-gradient(135deg, #eef2f0 0%, #e6ebe8 50%, #eef2f0 100%)"};
 `;
 
 const Skeleton = styled.div<{ $visible: boolean }>`
@@ -111,6 +113,8 @@ export default function SmartImage({
   objectFit = "cover",
   objectPosition,
   className,
+  onNaturalSize,
+  transparent,
 }: Props) {
   const [loaded, setLoaded] = useState(false);
   const [errored, setErrored] = useState(false);
@@ -122,7 +126,7 @@ export default function SmartImage({
   };
 
   return (
-    <Wrapper className={className}>
+    <Wrapper className={className} $transparent={transparent}>
       <Skeleton $visible={showSkeleton} aria-hidden="true" />
       <Sheen $visible={showSkeleton} aria-hidden="true" />
 
@@ -136,7 +140,13 @@ export default function SmartImage({
             quality={quality}
             sizes={sizes}
             style={imageStyle}
-            onLoad={() => setLoaded(true)}
+            onLoad={(event) => {
+              const img = event.currentTarget;
+              if (onNaturalSize && img.naturalWidth && img.naturalHeight) {
+                onNaturalSize({ width: img.naturalWidth, height: img.naturalHeight });
+              }
+              setLoaded(true);
+            }}
             onError={() => setErrored(true)}
           />
         </ImageLayer>

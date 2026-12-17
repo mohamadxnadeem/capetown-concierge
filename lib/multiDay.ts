@@ -1,4 +1,5 @@
 import type { TFunction } from "./i18n/messages";
+import { FULL_DAY_HOURS } from "./serviceHours";
 export const MULTI_DAY_STEPS = (tt: TFunction) => ([
   tt("multiDay.share-your-dates-and-preferences"),
   tt("multiDay.receive-a-tailored-day-by"),
@@ -28,7 +29,7 @@ export const MULTI_DAY_FAQS = (tt: TFunction): { question: string; answer: strin
   {
     question: tt("multiDay.how-long-is-a-full"),
     answer:
-      tt("multiDay.a-full-day-is-up"),
+      tt("multiDay.a-full-day-is-up", { hours: FULL_DAY_HOURS }),
   },
   {
     question: tt("multiDay.can-you-take-us-to"),

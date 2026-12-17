@@ -2,6 +2,7 @@
 
 import styled from "styled-components";
 import { trackWhatsAppClick } from "../../../lib/tracking";
+import { FULL_DAY_HOURS } from "../../../lib/serviceHours";
 import { PAYMENT_BADGE } from "../../../lib/vehicleTrustBadges";
 
 import { useT } from "../../../lib/i18n/LocaleContext";
@@ -78,7 +79,7 @@ export default function ChauffeurFinalCta({ title, whatsappLink }: Props) {
       <FinalCtaInner>
         <FinalCtaTitle>{tt("ChauffeurFinalCta.ready-to-book")}{" "}{title}?</FinalCtaTitle>
         <FinalCtaText>
-          {tt("ChauffeurFinalCta.every-booking-is-private-and")}</FinalCtaText>
+          {tt("ChauffeurFinalCta.every-booking-is-private-and", { hours: FULL_DAY_HOURS })}</FinalCtaText>
 
         <PrimaryButton
           href={whatsappLink}
