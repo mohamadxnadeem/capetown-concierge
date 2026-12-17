@@ -13,15 +13,10 @@ type Props = {
   altName?: string;
 };
 
-const fadeIn = keyframes`
-  from { opacity: 0; transform: scale(1.02); }
-  to { opacity: 1; transform: scale(1); }
-`;
-
-const cinematicPan = keyframes`
-  0% { transform: scale(1.01) translate3d(0%, 0%, 0); }
-  50% { transform: scale(1.04) translate3d(-0.8%, -0.4%, 0); }
-  100% { transform: scale(1.06) translate3d(-1.4%, -0.7%, 0); }
+const fadeFromBlack = keyframes`
+  0% { opacity: 0; }
+  35% { opacity: 0; }
+  100% { opacity: 1; }
 `;
 
 const GalleryWrap = styled.div`
@@ -40,32 +35,33 @@ const MainStage = styled.div`
   position: relative;
   border-radius: 24px;
   overflow: hidden;
-  background: ${({ theme }) => theme.colors.backgroundSoft};
+  background: #000;
   box-shadow: ${({ theme }) => theme.shadows.card};
 `;
 
 const MainImageFrame = styled.div`
   position: relative;
   width: 100%;
-  height: 420px;
+  aspect-ratio: 3 / 2;
+  max-height: 620px;
   overflow: hidden;
-
-  @media (min-width: ${({ theme }) => theme.breakpoints.md}) {
-    height: 560px;
-  }
 `;
 
 const ActiveImageLayer = styled.div`
   position: absolute;
   inset: 0;
-  animation: ${fadeIn} 0.5s ease;
+  animation: ${fadeFromBlack} 0.9s ease;
 `;
 
-const CinematicLayer = styled.div`
+const ImageLayer = styled.div`
   position: absolute;
   inset: 0;
   overflow: hidden;
-  animation: ${cinematicPan} 10s ease-in-out forwards;
+`;
+
+/* Show the whole car: no cropping or zoom, black fills any spare space. */
+const FullImage = styled(SmartImage)`
+  background: #000;
 `;
 
 const GalleryOverlay = styled.div`
@@ -145,7 +141,7 @@ const ThumbButton = styled.button<{ $active: boolean }>`
   border-radius: 16px;
   overflow: hidden;
   cursor: pointer;
-  background: linear-gradient(135deg, rgba(11, 91, 51, 0.12), rgba(6, 62, 35, 0.06));
+  background: #000;
   box-shadow: ${({ theme, $active }) =>
     $active ? theme.shadows.card : theme.shadows.soft};
   outline: ${({ $active, theme }) =>
@@ -204,16 +200,17 @@ export default function ChauffeurGallery({ images, title = "Vehicle Gallery", al
           )}
 
           <ActiveImageLayer key={activeImage}>
-            <CinematicLayer>
+            <ImageLayer>
               {activeImage && (
-                <SmartImage
+                <FullImage
                   src={activeImage}
+                  objectFit="contain"
                   alt={tt("ChauffeurGallery.chauffeur-cape-town-photo", { altName, v: activeImageIndex + 1 })}
                   priority
                   sizes="(max-width: 1200px) 100vw, 60vw"
                 />
               )}
-            </CinematicLayer>
+            </ImageLayer>
             <GalleryOverlay />
           </ActiveImageLayer>
         </MainImageFrame>
@@ -230,8 +227,9 @@ export default function ChauffeurGallery({ images, title = "Vehicle Gallery", al
               aria-label={tt("ChauffeurGallery.show-image", { v: index + 1 })}
             >
               {image.cover_photos && (
-                <SmartImage
+                <FullImage
                   src={image.cover_photos}
+                  objectFit="contain"
                   alt={tt("ChauffeurGallery.chauffeur-cape-town-photo", { altName, v: index + 1 })}
                   sizes="108px"
                 />

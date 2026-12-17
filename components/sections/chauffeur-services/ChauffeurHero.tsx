@@ -3,8 +3,6 @@
 import Link from "next/link";
 import styled from "styled-components";
 import Container from "../../common/Container";
-import SmartImage from "../../common/SmartImage";
-import RotatingImage from "../../common/RotatingImage";
 import { trackWhatsAppClick } from "../../../lib/tracking";
 import Money from "../../common/Money";
 
@@ -24,30 +22,17 @@ type Props = {
 const Hero = styled.section`
   position: relative;
   padding: 120px 0 90px;
-  background: linear-gradient(135deg, rgba(11, 91, 51, 0.16), rgba(6, 62, 35, 0.08));
+  /* Plain dark luxury backdrop (no photos) so the heading and text stand out. */
+  background:
+    radial-gradient(ellipse at 85% 0%, rgba(201, 169, 110, 0.14), transparent 55%),
+    radial-gradient(ellipse at 0% 100%, rgba(255, 255, 255, 0.04), transparent 50%),
+    linear-gradient(180deg, #0b0b0c 0%, #050505 100%);
+  border-bottom: 1px solid rgba(201, 169, 110, 0.25);
   overflow: hidden;
 
   @media (min-width: ${({ theme }) => theme.breakpoints.md}) {
     padding: 150px 0 110px;
   }
-`;
-
-const HeroImageLayer = styled.div`
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-`;
-
-const HeroOverlay = styled.div`
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(
-    180deg,
-    rgba(8, 18, 16, 0.72) 0%,
-    rgba(8, 18, 16, 0.52) 38%,
-    rgba(8, 18, 16, 0.72) 100%
-  );
 `;
 
 const HeroContent = styled.div`
@@ -65,8 +50,9 @@ const Eyebrow = styled.div`
   min-height: 36px;
   padding: 0 12px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  color: white;
+  background: rgba(201, 169, 110, 0.1);
+  border: 1px solid rgba(201, 169, 110, 0.35);
+  color: #d9bf8c;
   font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -80,6 +66,7 @@ const HeroTitle = styled.p`
   font-size: 2.5rem;
   font-weight: 700;
   line-height: 1.03;
+  letter-spacing: -0.01em;
 
   @media (min-width: ${({ theme }) => theme.breakpoints.md}) {
     font-size: 4rem;
@@ -106,7 +93,8 @@ const HeroMetaItem = styled.div`
   align-items: center;
   padding: 0 14px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   color: white;
   font-size: 0.9rem;
   font-weight: 700;
@@ -140,24 +128,11 @@ export default function ChauffeurHero({
   seats,
   luggage,
   priceUsd,
-  image,
-  images,
   whatsappLink,
 }: Props) {
   const tt = useT();
-  const rotation = (images ?? []).filter(Boolean);
   return (
     <Hero>
-      {rotation.length > 0 ? (
-        <HeroImageLayer>
-          <RotatingImage images={rotation} alt={tt("ChauffeurHero.chauffeur-cape-town", { title })} priority sizes="100vw" />
-        </HeroImageLayer>
-      ) : image ? (
-        <HeroImageLayer>
-          <SmartImage src={image} alt={tt("ChauffeurHero.chauffeur-cape-town", { title })} priority sizes="100vw" />
-        </HeroImageLayer>
-      ) : null}
-      <HeroOverlay />
       <HeroContent>
         <Container>
           <HeroInner>
