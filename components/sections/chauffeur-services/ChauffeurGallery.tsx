@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import styled, { css, keyframes } from "styled-components";
+import styled, { css } from "styled-components";
 import { CarPhoto } from "./types";
 import SmartImage from "../../common/SmartImage";
 
@@ -14,14 +14,12 @@ type Props = {
   altName?: string;
 };
 
-const softFadeIn = keyframes`
-  from { opacity: 0; }
-  to { opacity: 1; }
-`;
-
 const FRAME_RATIO = 3 / 2;
 const MAX_CROP = 0.15;
-const CROSSFADE_MS = 450;
+const SWIPE_MIN_PX = 40;
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+/* How long a photo that has been replaced stays in the DOM, so it can finish easing out. */
+const LEAVE_CLEANUP_MS = 1400;
 
 type Size = { width: number; height: number };
 
@@ -49,6 +47,11 @@ const MainStage = styled.div`
   overflow: hidden;
   background: #eef2f0;
   box-shadow: ${({ theme }) => theme.shadows.card};
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline-offset: 3px;
+  }
 `;
 
 const MainImageFrame = styled.div`
@@ -56,30 +59,74 @@ const MainImageFrame = styled.div`
   width: 100%;
   aspect-ratio: 3 / 2;
   overflow: hidden;
+  /* Vertical scrolling stays native, horizontal swipes are ours. */
+  touch-action: pan-y;
 `;
 
-/* The photo being shown. It fades in over the previous photo, so there is no dip to a solid colour. */
-const ActiveImageLayer = styled.div<{ $animate: boolean }>`
+type SlideState = "hidden" | "pre" | "active" | "leaving";
+
+/*
+ * One photo in the stack. Only opacity and transform change, so it stays on the GPU.
+ * hidden: loaded in the background, not visible. pre: the start pose of an incoming photo
+ * (slightly enlarged, nudged in the travel direction). active: settled. leaving: the
+ * outgoing photo. It stays fully opaque until the new photo is nearly in, so the stage never dips.
+ */
+const Slide = styled.div<{ $state: SlideState; $dir: 1 | -1 }>`
   position: absolute;
   inset: 0;
-  background: #eef2f0;
-  ${({ $animate }) =>
-    $animate
-      ? css`
-          animation: ${softFadeIn} ${CROSSFADE_MS}ms ease both;
-        `
-      : ""}
+  pointer-events: none;
+  will-change: opacity, transform;
+  ${({ $state, $dir }) => {
+    switch ($state) {
+      case "pre":
+        return css`
+          z-index: 2;
+          opacity: 0;
+          transform: translate3d(${$dir * 2.5}%, 0, 0) scale(1.04);
+          transition: none;
+        `;
+      case "active":
+        return css`
+          z-index: 2;
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1);
+          transition: opacity 850ms ${EASE}, transform 1100ms ${EASE};
+        `;
+      case "leaving":
+        return css`
+          z-index: 1;
+          opacity: 0;
+          transform: translate3d(${$dir * -1.5}%, 0, 0) scale(1.01);
+          transition: opacity 400ms ease 450ms, transform 1000ms ${EASE};
+        `;
+      default:
+        return css`
+          z-index: 0;
+          opacity: 0;
+          visibility: hidden;
+          transform: translate3d(0, 0, 0) scale(1.04);
+          transition: none;
+        `;
+    }
+  }}
 
   @media (prefers-reduced-motion: reduce) {
-    animation: none;
+    transform: none;
+    ${({ $state }) =>
+      $state === "active"
+        ? "transition: opacity 250ms linear;"
+        : $state === "leaving"
+          ? "transition: opacity 150ms linear 150ms;"
+          : ""}
   }
 `;
 
-/* The photo that was showing, kept underneath while the new one fades in. */
-const PreviousImageLayer = styled.div`
+/* The photo fades in softly once loaded, so a slow first load never flashes a half drawn image. */
+const ImageFade = styled.div<{ $loaded: boolean }>`
   position: absolute;
   inset: 0;
-  background: #eef2f0;
+  opacity: ${({ $loaded }) => ($loaded ? 1 : 0)};
+  transition: opacity 400ms ease;
 `;
 
 const ImageLayer = styled.div`
@@ -111,7 +158,8 @@ const BlurBackdrop = styled.div`
 const GalleryOverlay = styled.div`
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 5;
+  pointer-events: none;
   background: linear-gradient(
     180deg,
     rgba(0, 0, 0, 0.06) 0%,
@@ -124,7 +172,7 @@ const Counter = styled.div`
   position: absolute;
   top: 18px;
   right: 18px;
-  z-index: 3;
+  z-index: 6;
   min-height: 38px;
   padding: 0 14px;
   border-radius: 999px;
@@ -144,7 +192,7 @@ const NavButton = styled.button<{ $left?: boolean; $right?: boolean }>`
   transform: translateY(-50%);
   ${({ $left }) => ($left ? "left: 18px;" : "")}
   ${({ $right }) => ($right ? "right: 18px;" : "")}
-  z-index: 3;
+  z-index: 6;
   width: 46px;
   height: 46px;
   border: none;
@@ -156,6 +204,33 @@ const NavButton = styled.button<{ $left?: boolean; $right?: boolean }>`
   justify-content: center;
   cursor: pointer;
   box-shadow: ${({ theme }) => theme.shadows.soft};
+  transition: background 300ms ${EASE}, transform 300ms ${EASE}, box-shadow 300ms ${EASE};
+
+  @media (hover: hover) {
+    &:hover {
+      background: #fff;
+      transform: translateY(-50%) scale(1.06);
+    }
+  }
+
+  &:active {
+    transform: translateY(-50%) scale(0.94);
+    transition-duration: 120ms;
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.primary};
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+
+    &:hover,
+    &:active {
+      transform: translateY(-50%);
+    }
+  }
 `;
 
 const ThumbnailRow = styled.div`
@@ -164,8 +239,9 @@ const ThumbnailRow = styled.div`
   grid-auto-columns: 92px;
   gap: 12px;
   overflow-x: auto;
-  padding-bottom: 4px;
+  padding: 4px 4px 6px;
   scrollbar-width: none;
+  position: relative;
 
   &::-webkit-scrollbar {
     display: none;
@@ -188,9 +264,27 @@ const ThumbButton = styled.button<{ $active: boolean }>`
   background: #eef2f0;
   box-shadow: ${({ theme, $active }) =>
     $active ? theme.shadows.card : theme.shadows.soft};
-  outline: ${({ $active, theme }) =>
-    $active ? `2px solid ${theme.colors.primary}` : "1px solid transparent"};
-  opacity: ${({ $active }) => ($active ? 1 : 0.88)};
+  outline: 2px solid ${({ $active, theme }) => ($active ? theme.colors.primary : "transparent")};
+  outline-offset: 0;
+  opacity: ${({ $active }) => ($active ? 1 : 0.75)};
+  transform: scale(${({ $active }) => ($active ? 1 : 0.97)});
+  transition: opacity 400ms ${EASE}, transform 400ms ${EASE}, outline-color 400ms ${EASE}, box-shadow 400ms ${EASE};
+
+  @media (hover: hover) {
+    &:hover {
+      opacity: 1;
+    }
+  }
+
+  &:focus-visible {
+    outline-color: ${({ theme }) => theme.colors.primary};
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 200ms linear, outline-color 200ms linear;
+    transform: none;
+  }
 
   @media (min-width: ${({ theme }) => theme.breakpoints.md}) {
     height: 88px;
@@ -201,17 +295,30 @@ type PhotoProps = {
   src: string;
   alt: string;
   size?: Size;
+  loaded: boolean;
   priority?: boolean;
-  onSize: (src: string, size: Size) => void;
+  eager?: boolean;
+  onLoaded: (src: string, size?: Size) => void;
 };
 
 /**
  * One photo in the 3:2 frame. Cover when the crop is small, otherwise the whole photo
- * over a blurred copy of itself. Until the size is known it is covered, and the image
- * stays hidden by SmartImage's own fade-in, so the frame never shifts.
+ * over a blurred copy of itself. The photo stays invisible until loaded, so the frame never shifts.
  */
-function MainPhoto({ src, alt, size, priority, onSize }: PhotoProps) {
+function MainPhoto({ src, alt, size, loaded, priority, eager, onLoaded }: PhotoProps) {
   const showWhole = size ? coverCrop(size) > MAX_CROP : false;
+
+  const finish = (img: HTMLImageElement, ok: boolean) => {
+    const natural = ok && img.naturalWidth && img.naturalHeight
+      ? { width: img.naturalWidth, height: img.naturalHeight }
+      : undefined;
+    /* Wait for the decode, so the swap never stalls on the main thread. */
+    if (ok && typeof img.decode === "function") {
+      img.decode().then(() => onLoaded(src, natural), () => onLoaded(src, natural));
+    } else {
+      onLoaded(src, natural);
+    }
+  };
 
   return (
     <ImageLayer>
@@ -228,16 +335,24 @@ function MainPhoto({ src, alt, size, priority, onSize }: PhotoProps) {
           />
         </BlurBackdrop>
       )}
-      <SmartImage
-        src={src}
-        objectFit={showWhole ? "contain" : "cover"}
-        objectPosition="center"
-        alt={alt}
-        priority={priority}
-        sizes="(max-width: 1200px) 100vw, 60vw"
-        transparent={showWhole}
-        onNaturalSize={(natural) => onSize(src, natural)}
-      />
+      <ImageFade $loaded={loaded}>
+        <Image
+          ref={(img) => {
+            /* Already in the cache before React attached its load handler. */
+            if (img && !loaded && img.complete && img.naturalWidth) finish(img, true);
+          }}
+          src={src}
+          alt={alt}
+          aria-hidden={alt ? undefined : true}
+          fill
+          priority={priority}
+          loading={priority ? undefined : eager ? "eager" : undefined}
+          sizes="(max-width: 1200px) 100vw, 60vw"
+          style={{ objectFit: showWhole ? "contain" : "cover", objectPosition: "center" }}
+          onLoad={(event) => finish(event.currentTarget, true)}
+          onError={(event) => finish(event.currentTarget, false)}
+        />
+      </ImageFade>
     </ImageLayer>
   );
 }
@@ -248,46 +363,162 @@ export default function ChauffeurGallery({ images, title = "Vehicle Gallery", al
     () => [...images].sort((a, b) => (a.order || 0) - (b.order || 0)),
     [images]
   );
+  const count = galleryImages.length;
 
-  const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [previousIndex, setPreviousIndex] = useState<number | null>(null);
+  /* active: the latest choice (counter, thumbnails). shown: the photo on stage. They differ only while the new photo loads. */
+  const [active, setActive] = useState(0);
+  const [shown, setShown] = useState(0);
+  const [leaving, setLeaving] = useState<number[]>([]);
+  const [preIdx, setPreIdx] = useState<number | null>(null);
+  const [dir, setDir] = useState<1 | -1>(1);
   const [sizes, setSizes] = useState<Record<string, Size>>({});
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [loaded, setLoaded] = useState<Record<string, boolean>>({});
+
+  const activeRef = useRef(0);
+  const shownRef = useRef(0);
+  const leavingRef = useRef<number[]>([]);
+  const loadedRef = useRef<Record<string, boolean>>({});
+  const cleanupTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rafId = useRef<number | null>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const rowRef = useRef<HTMLDivElement | null>(null);
+
+  const srcOf = useCallback((index: number) => galleryImages[index]?.cover_photos, [galleryImages]);
 
   useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
+    if (cleanupTimer.current) clearTimeout(cleanupTimer.current);
+    if (rafId.current !== null) cancelAnimationFrame(rafId.current);
   }, []);
 
-  if (!galleryImages.length) return null;
+  /* Keep the active thumbnail in view, scrolling the strip only (never the page). */
+  useEffect(() => {
+    const row = rowRef.current;
+    const thumb = row?.children[active] as HTMLElement | undefined;
+    if (!row || !thumb) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    row.scrollTo({
+      left: thumb.offsetLeft - (row.clientWidth - thumb.clientWidth) / 2,
+      behavior: reduce ? "auto" : "smooth",
+    });
+  }, [active]);
 
-  const rememberSize = (src: string, size: Size) =>
-    setSizes((prev) => (prev[src] ? prev : { ...prev, [src]: size }));
-
-  const goTo = (next: number) => {
-    if (next === activeImageIndex) return;
-    setPreviousIndex(activeImageIndex);
-    setActiveImageIndex(next);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setPreviousIndex(null), CROSSFADE_MS);
+  /* Put a loaded photo on stage. The old photo moves to "leaving" and keeps showing until the new one is nearly in. */
+  const commit = (index: number, direction: 1 | -1) => {
+    const previous = shownRef.current;
+    if (index === previous) return;
+    const wasLeaving = leavingRef.current.includes(index);
+    leavingRef.current = [...leavingRef.current.filter((i) => i !== index && i !== previous), previous];
+    shownRef.current = index;
+    setDir(direction);
+    setLeaving(leavingRef.current);
+    setShown(index);
+    /* A photo still easing out is already visible, so it just turns around instead of restarting. */
+    setPreIdx(wasLeaving ? null : index);
+    if (rafId.current !== null) cancelAnimationFrame(rafId.current);
+    rafId.current = requestAnimationFrame(() => {
+      rafId.current = requestAnimationFrame(() => {
+        rafId.current = null;
+        setPreIdx(null);
+      });
+    });
+    if (cleanupTimer.current) clearTimeout(cleanupTimer.current);
+    cleanupTimer.current = setTimeout(() => {
+      leavingRef.current = [];
+      setLeaving([]);
+    }, LEAVE_CLEANUP_MS);
   };
 
-  const activeImage = galleryImages[activeImageIndex]?.cover_photos;
-  const previousImage = previousIndex !== null ? galleryImages[previousIndex]?.cover_photos : undefined;
+  const dirRef = useRef<1 | -1>(1);
 
-  const goPrev = () => goTo(activeImageIndex === 0 ? galleryImages.length - 1 : activeImageIndex - 1);
-  const goNext = () => goTo(activeImageIndex === galleryImages.length - 1 ? 0 : activeImageIndex + 1);
+  const handleLoaded = (src: string, size?: Size) => {
+    if (size) setSizes((prev) => (prev[src] ? prev : { ...prev, [src]: size }));
+    if (!loadedRef.current[src]) {
+      loadedRef.current = { ...loadedRef.current, [src]: true };
+      setLoaded(loadedRef.current);
+    }
+    /* The photo the visitor is waiting for has arrived. */
+    if (src === srcOf(activeRef.current) && activeRef.current !== shownRef.current) {
+      commit(activeRef.current, dirRef.current);
+    }
+  };
+
+  if (!count) return null;
+
+  const goTo = (next: number, direction?: 1 | -1) => {
+    if (next === activeRef.current) return;
+    const d = direction ?? (next > activeRef.current ? 1 : -1);
+    activeRef.current = next;
+    dirRef.current = d;
+    setActive(next);
+    const src = srcOf(next);
+    /* Already preloaded: go straight away. Otherwise it starts loading now and commits in handleLoaded. */
+    if (!src || loadedRef.current[src] || next === shownRef.current) commit(next, d);
+  };
+
+  const goPrev = () => goTo((activeRef.current - 1 + count) % count, -1);
+  const goNext = () => goTo((activeRef.current + 1) % count, 1);
+
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (count < 2 || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      goPrev();
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      goNext();
+    }
+  };
+
+  const onPointerDown = (event: React.PointerEvent) => {
+    if (event.pointerType === "mouse") return;
+    touchStart.current = { x: event.clientX, y: event.clientY };
+  };
+  const onPointerUp = (event: React.PointerEvent) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start || count < 2) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (Math.abs(dx) < SWIPE_MIN_PX || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    if (dx < 0) goNext();
+    else goPrev();
+  };
+
+  /* The photos to keep in the DOM: on stage, easing out, being waited for, and the two neighbours, preloaded once the first photo is in. */
+  const firstSrc = srcOf(shown);
+  const preload = firstSrc && loaded[firstSrc] && count > 1
+    ? [(active + 1) % count, (active - 1 + count) % count]
+    : [];
+  const renderSet = Array.from(new Set([shown, ...leaving, active, ...preload]));
+
+  const slideState = (index: number): SlideState => {
+    if (index === shown) return preIdx === index ? "pre" : "active";
+    if (leaving.includes(index)) return "leaving";
+    return "hidden";
+  };
 
   return (
-    <GalleryWrap>
+    <GalleryWrap onKeyDown={onKeyDown}>
       <Title>{title}</Title>
 
-      <MainStage>
-        <MainImageFrame>
+      <MainStage
+        tabIndex={count > 1 ? 0 : undefined}
+        role="group"
+        aria-roledescription="carousel"
+        aria-label={title}
+      >
+        <MainImageFrame
+          onPointerDown={onPointerDown}
+          onPointerUp={onPointerUp}
+          onPointerCancel={() => {
+            touchStart.current = null;
+          }}
+        >
           <Counter>
-            {activeImageIndex + 1} / {galleryImages.length}
+            {active + 1} / {count}
           </Counter>
 
-          {galleryImages.length > 1 && (
+          {count > 1 && (
             <>
               <NavButton type="button" $left onClick={goPrev} aria-label={tt("ChauffeurGallery.previous-image")}>
                 ←
@@ -298,42 +529,39 @@ export default function ChauffeurGallery({ images, title = "Vehicle Gallery", al
             </>
           )}
 
-          {previousImage && previousImage !== activeImage && (
-            <PreviousImageLayer aria-hidden="true">
-              <MainPhoto
-                key={previousImage}
-                src={previousImage}
-                alt=""
-                size={sizes[previousImage]}
-                onSize={rememberSize}
-              />
-            </PreviousImageLayer>
-          )}
-
-          <ActiveImageLayer key={activeImage} $animate={previousIndex !== null}>
-            {activeImage && (
-              <MainPhoto
-                src={activeImage}
-                alt={tt("ChauffeurGallery.chauffeur-cape-town-photo", { altName, v: activeImageIndex + 1 })}
-                size={sizes[activeImage]}
-                priority={activeImageIndex === 0}
-                onSize={rememberSize}
-              />
-            )}
-            <GalleryOverlay />
-          </ActiveImageLayer>
+          {renderSet.map((index) => {
+            const src = srcOf(index);
+            if (!src) return null;
+            const state = slideState(index);
+            const isShown = index === shown;
+            return (
+              <Slide key={src} $state={state} $dir={dir} aria-hidden={isShown ? undefined : true}>
+                <MainPhoto
+                  src={src}
+                  alt={isShown ? tt("ChauffeurGallery.chauffeur-cape-town-photo", { altName, v: index + 1 }) : ""}
+                  size={sizes[src]}
+                  loaded={!!loaded[src]}
+                  priority={index === 0}
+                  eager
+                  onLoaded={handleLoaded}
+                />
+              </Slide>
+            );
+          })}
+          <GalleryOverlay />
         </MainImageFrame>
       </MainStage>
 
-      {galleryImages.length > 1 && (
-        <ThumbnailRow>
+      {count > 1 && (
+        <ThumbnailRow ref={rowRef}>
           {galleryImages.map((image, index) => (
             <ThumbButton
               key={image.id}
               type="button"
-              $active={index === activeImageIndex}
+              $active={index === active}
               onClick={() => goTo(index)}
               aria-label={tt("ChauffeurGallery.show-image", { v: index + 1 })}
+              aria-current={index === active ? "true" : undefined}
             >
               {image.cover_photos && (
                 <SmartImage
