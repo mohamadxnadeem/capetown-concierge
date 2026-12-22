@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import styled from "styled-components";
+import { useTl } from "../../lib/i18n/LocaleContext";
 import Button from "../common/Button";
-import SmartImage from "../common/SmartImage";
-import RotatingImage from "../common/RotatingImage";
+import { blackHeroEyebrow, blackHeroPadding, blackHeroSurface } from "../common/blackHero";
 import { trackWhatsAppClick } from "../../lib/tracking";
 
 type HeroBannerProps = {
@@ -17,6 +17,7 @@ type HeroBannerProps = {
   secondaryCtaLabel?: string;
   secondaryCtaHref?: string;
   secondaryCtaOnClick?: () => void;
+  /** Photo props are kept for compatibility but the banner is now plain black. */
   image?: string;
   images?: string[];
   imageAlt?: string;
@@ -28,43 +29,22 @@ type HeroBannerProps = {
 };
 
 const Wrapper = styled.section`
-  position: relative;
-  width: 100%;
-  min-height: calc(100vh - 82px);
-  overflow: hidden;
-`;
-
-const ImageLayer = styled.div`
-  position: absolute;
-  inset: 0;
-`;
-
-const Overlay = styled.div`
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(
-    to top,
-    rgba(0, 0, 0, 0.75) 0%,
-    rgba(0, 0, 0, 0.45) 40%,
-    rgba(0, 0, 0, 0.15) 70%
-  );
+  ${blackHeroSurface}
+  ${blackHeroPadding}
 `;
 
 const Content = styled.div`
-  position: absolute;
+  position: relative;
   z-index: 2;
-  bottom: 0;
-  left: 0;
   width: 100%;
-  padding: 40px 20px;
+  padding: 0 20px;
 
   @media (min-width: ${({ theme }) => theme.breakpoints.sm}) {
-    padding: 60px 40px;
+    padding: 0 40px;
   }
 
   @media (min-width: ${({ theme }) => theme.breakpoints.md}) {
-    padding: 80px;
+    padding: 0 80px;
   }
 `;
 
@@ -73,11 +53,7 @@ const Inner = styled.div`
 `;
 
 const Eyebrow = styled.div`
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin-bottom: 14px;
+  ${blackHeroEyebrow}
 `;
 
 const Title = styled.h1`
@@ -114,10 +90,18 @@ const ExtraRow = styled.div`
 
 const StyledLink = styled(Link)`
   display: inline-flex;
+
+  & > span:not([data-secondary]) {
+    border-color: color-mix(in srgb, ${({ theme }) => theme.colors.gold} 55%, transparent);
+  }
 `;
 
 const StyledAnchor = styled.a`
   display: inline-flex;
+
+  & > span:not([data-secondary]) {
+    border-color: color-mix(in srgb, ${({ theme }) => theme.colors.gold} 55%, transparent);
+  }
 `;
 
 function isExternal(href: string) {
@@ -143,61 +127,39 @@ export default function HeroBanner({
   secondaryCtaLabel = "Explore Services",
   secondaryCtaHref = "/chauffeur-hire",
   secondaryCtaOnClick,
-  image,
-  images,
-  imageAlt = "Luxury chauffeur fleet in Cape Town including premium private transport vehicles",
-  imageAlts,
   showSecondaryCta = false,
   children,
 }: HeroBannerProps) {
   const handlePrimaryClick = makeClickHandler(primaryCtaHref, primaryCtaLabel, primaryCtaOnClick);
   const handleSecondaryClick = makeClickHandler(secondaryCtaHref, secondaryCtaLabel, secondaryCtaOnClick);
 
-  const rotation = (images ?? []).filter(Boolean);
-  const single = image && !rotation.length ? image : null;
-
+  const tl = useTl();
   return (
     <Wrapper>
-      <ImageLayer>
-        {rotation.length > 0 ? (
-          <RotatingImage
-            images={rotation}
-            alt={imageAlt}
-            alts={imageAlts}
-            sizes="100vw"
-            priority
-          />
-        ) : single ? (
-          <SmartImage src={single} alt={imageAlt} priority quality={90} sizes="100vw" />
-        ) : null}
-      </ImageLayer>
-
-      <Overlay />
-
       <Content>
         <Inner>
-          <Eyebrow>{eyebrow}</Eyebrow>
-          <Title>{title}</Title>
-          <Description>{description}</Description>
+          <Eyebrow>{tl(eyebrow)}</Eyebrow>
+          <Title>{tl(title)}</Title>
+          <Description>{tl(description)}</Description>
 
           <ButtonRow>
             {isExternal(primaryCtaHref) ? (
               <StyledAnchor href={primaryCtaHref} target="_blank" rel="noopener noreferrer" onClick={handlePrimaryClick}>
-                <Button as="span">{primaryCtaLabel}</Button>
+                <Button as="span">{tl(primaryCtaLabel)}</Button>
               </StyledAnchor>
             ) : (
               <StyledLink href={primaryCtaHref} onClick={handlePrimaryClick}>
-                <Button as="span">{primaryCtaLabel}</Button>
+                <Button as="span">{tl(primaryCtaLabel)}</Button>
               </StyledLink>
             )}
             {showSecondaryCta ? (
               isExternal(secondaryCtaHref) ? (
                 <StyledAnchor href={secondaryCtaHref} target="_blank" rel="noopener noreferrer" onClick={handleSecondaryClick}>
-                  <Button as="span" $variant="secondary">{secondaryCtaLabel}</Button>
+                  <Button as="span" $variant="secondary" data-secondary>{tl(secondaryCtaLabel)}</Button>
                 </StyledAnchor>
               ) : (
                 <StyledLink href={secondaryCtaHref} onClick={handleSecondaryClick}>
-                  <Button as="span" $variant="secondary">{secondaryCtaLabel}</Button>
+                  <Button as="span" $variant="secondary" data-secondary>{tl(secondaryCtaLabel)}</Button>
                 </StyledLink>
               )
             ) : null}

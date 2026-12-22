@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import styled from "styled-components";
 import Money from "../../common/Money";
 
+import { reviewerName } from "../../../lib/i18n/reviews";
 import { useT } from "../../../lib/i18n/LocaleContext";
 import { FULL_DAY_HOURS } from "../../../lib/serviceHours";
 import { allEligibleReviews } from "../../../lib/googleReviews";
@@ -260,9 +261,9 @@ export default function ChauffeurQuickDetails({ title, seats, luggage, priceUsd 
 
         {review ? (
           <Review>
-            <ReviewQuote dir="ltr">{`“…${REVIEW_EXCERPT}.”`}</ReviewQuote>
+            <ReviewQuote dir={tt.locale === "en" ? "ltr" : undefined}>{`“…${tt.locale === "en" ? REVIEW_EXCERPT : tt("ChauffeurQuickDetails.review-excerpt")}.”`}</ReviewQuote>
             <ReviewBy>
-              {review.reviewer_name}, {tt("ChauffeurQuickDetails.review-source")}
+              {reviewerName(tt.locale, review.reviewer_name)}, {tt("ChauffeurQuickDetails.review-source")}
             </ReviewBy>
           </Review>
         ) : null}

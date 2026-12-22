@@ -3,6 +3,10 @@
 // headings and metadata so Google sees one consistent name per tour.
 // Do not change the slugs: they are live URLs.
 
+import type { Locale } from "./i18n/config";
+import { getContent } from "./i18n/slugs";
+import { tl } from "./i18n/literals";
+
 export type TourSeo = {
   slug: string;
   /** Page <title> */
@@ -99,8 +103,38 @@ export const TOUR_ORDER = [
   "big-5-safari-from-cape-town",
 ];
 
-export function getTourSeo(slug?: string): TourSeo | undefined {
-  return slug ? TOUR_SEO[slug.toLowerCase()] : undefined;
+/**
+ * Tour SEO copy. For a translated locale, any non-empty translation from
+ * messages/<locale>/tours.json replaces the English field; everything else falls back to English.
+ */
+export function getTourSeo(slug?: string, locale: Locale = "en"): TourSeo | undefined {
+  const base = slug ? TOUR_SEO[slug.toLowerCase()] : undefined;
+  if (!base || locale === "en") return base;
+  const entry = getContent(locale, "tours", base.slug);
+  // Fields without a tours.json entry go through messages/<locale>/literals.json, then fall back to English.
+  const lit: TourSeo = {
+    ...base,
+    title: tl(locale, base.title),
+    description: tl(locale, base.description),
+    h1: tl(locale, base.h1),
+    cardName: tl(locale, base.cardName),
+    imageAlt: tl(locale, base.imageAlt),
+    guideLabel: tl(locale, base.guideLabel),
+    duration: tl(locale, base.duration),
+    highlights: tl(locale, base.highlights),
+    suits: tl(locale, base.suits),
+  };
+  if (!entry) return lit;
+  const pick = (v: string | undefined, fallback: string) => (v && v.trim() ? v : fallback);
+  return {
+    ...lit,
+    title: pick(entry.meta?.title, lit.title),
+    description: pick(entry.meta?.description, lit.description),
+    h1: pick(entry.title, lit.h1),
+    cardName: pick(entry.title, lit.cardName),
+    imageAlt: pick(entry.title, lit.imageAlt),
+    duration: pick(entry.duration, lit.duration),
+  };
 }
 
 export function slugFromHref(href: string): string {

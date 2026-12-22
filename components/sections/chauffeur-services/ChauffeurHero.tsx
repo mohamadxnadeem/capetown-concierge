@@ -5,10 +5,13 @@ import styled from "styled-components";
 import Container from "../../common/Container";
 import { trackWhatsAppClick } from "../../../lib/tracking";
 import Money from "../../common/Money";
+import { blackHeroEyebrow, blackHeroPadding, blackHeroSurface } from "../../common/blackHero";
 
-import { useT } from "../../../lib/i18n/LocaleContext";
+import { useT, useTl } from "../../../lib/i18n/LocaleContext";
 type Props = {
   title: string;
+  /** English name for tracking when title is translated. */
+  trackName?: string;
   description: string;
   vehicleType?: string;
   seats?: number;
@@ -20,19 +23,8 @@ type Props = {
 };
 
 const Hero = styled.section`
-  position: relative;
-  padding: 120px 0 90px;
-  /* Plain dark luxury backdrop (no photos) so the heading and text stand out. */
-  background:
-    radial-gradient(ellipse at 85% 0%, rgba(201, 169, 110, 0.14), transparent 55%),
-    radial-gradient(ellipse at 0% 100%, rgba(255, 255, 255, 0.04), transparent 50%),
-    linear-gradient(180deg, #0b0b0c 0%, #050505 100%);
-  border-bottom: 1px solid rgba(201, 169, 110, 0.25);
-  overflow: hidden;
-
-  @media (min-width: ${({ theme }) => theme.breakpoints.md}) {
-    padding: 150px 0 110px;
-  }
+  ${blackHeroSurface}
+  ${blackHeroPadding}
 `;
 
 const HeroContent = styled.div`
@@ -45,19 +37,7 @@ const HeroInner = styled.div`
 `;
 
 const Eyebrow = styled.div`
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: rgba(201, 169, 110, 0.1);
-  border: 1px solid rgba(201, 169, 110, 0.35);
-  color: #d9bf8c;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin-bottom: 16px;
+  ${blackHeroEyebrow}
 `;
 
 const HeroTitle = styled.p`
@@ -123,6 +103,7 @@ const PrimaryButton = styled.a`
 
 export default function ChauffeurHero({
   title,
+  trackName,
   description,
   vehicleType,
   seats,
@@ -131,6 +112,7 @@ export default function ChauffeurHero({
   whatsappLink,
 }: Props) {
   const tt = useT();
+  const tl = useTl();
   return (
     <Hero>
       <HeroContent>
@@ -140,7 +122,7 @@ export default function ChauffeurHero({
             <HeroTitle>{title}</HeroTitle>
             <HeroText>{description}</HeroText>
             <HeroMeta>
-              {vehicleType && <HeroMetaItem>{vehicleType}</HeroMetaItem>}
+              {vehicleType && <HeroMetaItem>{tl(vehicleType)}</HeroMetaItem>}
               {seats && <HeroMetaItem>{seats} {tt("ChauffeurHero.seats")}</HeroMetaItem>}
               {luggage && <HeroMetaItem>{luggage} {tt("ChauffeurHero.luggage")}</HeroMetaItem>}
               {priceUsd ? <HeroMetaItem><Money usd={priceUsd} /></HeroMetaItem> : null}
@@ -154,7 +136,7 @@ export default function ChauffeurHero({
                   trackWhatsAppClick({
                     source: "chauffeur_hero",
                     label: "Book on WhatsApp",
-                    vehicle: title,
+                    vehicle: trackName ?? title,
                   })
                 }
               >

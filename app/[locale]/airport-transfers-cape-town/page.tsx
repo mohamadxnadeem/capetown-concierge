@@ -1,3 +1,4 @@
+import { localizedVehicleName } from "../../../lib/i18n/vehicleNames";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { brand } from "../../../lib/brand";
@@ -153,11 +154,11 @@ async function getVehicles(tt: TFunction): Promise<FeaturedVehicleItem[]> {
           truncateText(plainText, 140) ||
           tt("airport-transfers-cape-town.luxury-chauffeur-vehicle-available-for");
         return {
-          title: car.title,
+          title: localizedVehicleName(tt.locale, car.title),
           description,
           href: vehicleHref(car.slug),
           image,
-          alt: tt("airport-transfers-cape-town.airport-transfer-cape-town", { title: car.title }),
+          alt: tt("airport-transfers-cape-town.airport-transfer-cape-town", { title: localizedVehicleName(tt.locale, car.title) }),
           seats: car.number_of_seats,
           priceUsd: car.price ? Number(String(car.price).replace(/[^0-9.]/g, "")) || undefined : undefined,
         };
