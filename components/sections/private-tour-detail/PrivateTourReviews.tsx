@@ -10,7 +10,7 @@ import {
 } from "../../../lib/googleReviews";
 
 import { useLocale, useT } from "../../../lib/i18n/LocaleContext";
-import { reviewText, reviewDateLabel, languageName } from "../../../lib/i18n/reviews";
+import { reviewerName, reviewText, reviewDateLabel, languageName } from "../../../lib/i18n/reviews";
 import ReviewsNote from "../../common/ReviewsNote";
 const SectionHeader = styled.div`
   max-width: 760px;
@@ -165,7 +165,7 @@ export default function PrivateTourReviews({ reviews }: Props) {
             <QuoteMark>"</QuoteMark>
             <ReviewQuote>{reviewText(locale, review.id, review.text)}</ReviewQuote>
             <ReviewFooter>
-              <ReviewName>{review.reviewer_name}</ReviewName>
+              <ReviewName>{reviewerName(locale, review.reviewer_name)}</ReviewName>
               <ReviewSubtitle>
                 {tt("PrivateTourReviews.google-review")}{reviewDateLabel(locale, review.date, review.date_label) ? tt("PrivateTourReviews.text", { date_label: reviewDateLabel(locale, review.date, review.date_label) || "" }) : ""}
               </ReviewSubtitle>

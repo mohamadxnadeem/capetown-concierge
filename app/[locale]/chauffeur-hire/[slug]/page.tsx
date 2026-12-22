@@ -1,3 +1,4 @@
+import { localizedVehicleName } from "../../../../lib/i18n/vehicleNames";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { brand } from "../../../../lib/brand";
@@ -95,6 +96,8 @@ function formatPrice(price?: string | number, tt: TFunction = enT) {
 function withVehicleContent(car: Car, locale: Locale, englishSlug?: string): Car {
   const entry = getContent(locale, "vehicles", (englishSlug || car.slug || "").toLowerCase());
   const out = overlayContent(car, entry);
+  // The English title stays on the record (tracking, staff emails). Names are translated at display time by localizedVehicleName().
+  out.title = car.title;
   if (entry?.meta?.title?.trim()) out.meta_title = entry.meta.title;
   if (entry?.meta?.description?.trim()) out.meta_description = entry.meta.description;
   return out;
@@ -209,7 +212,7 @@ function mapRelatedVehicles(cars: Car[], currentSlug: string, tt: TFunction): Re
     .map((rawCar) => {
       const car = withVehicleContent(rawCar, tt.locale);
       return {
-      title: car.title || "Vehicle",
+      title: localizedVehicleName(tt.locale, car.title || "Vehicle"),
       image: getPrimaryImage(car),
       description:
         car.short_description ||
@@ -285,9 +288,9 @@ async function baseGenerateMetadata({ params }: PageProps): Promise<Metadata> {
     description,
     keywords: [
       keyword,
-      `${car.title} chauffeur cape town`,
-      `${car.title} hire with driver cape town`,
-      `${car.title} private driver cape town`,
+      `${localizedVehicleName(tt.locale, car.title ?? "")} chauffeur cape town`,
+      `${localizedVehicleName(tt.locale, car.title ?? "")} hire with driver cape town`,
+      `${localizedVehicleName(tt.locale, car.title ?? "")} private driver cape town`,
       "luxury chauffeur cape town",
       "private chauffeur cape town",
       "cape town vip transport",

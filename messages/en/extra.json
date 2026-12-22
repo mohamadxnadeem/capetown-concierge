@@ -25,5 +25,9 @@
   "tour.stop-type.meal": "meal",
   "tour.stop-type.optional": "optional",
   "tour.stop-type.pickup": "pickup",
-  "tour.read-guide": "Read our guide: {label}"
+  "tour.read-guide": "Read our guide: {label}",
+  "vehicle.gallery-title": "A closer look at the {name}",
+  "vehicle.gallery-default": "Vehicle Gallery",
+  "vehicle.gallery-alt-default": "Luxury vehicle",
+  "ChauffeurQuickDetails.review-excerpt": "it made the trip what it was"
 }

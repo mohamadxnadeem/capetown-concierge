@@ -8,6 +8,8 @@ import { PAYMENT_BADGE } from "../../../lib/vehicleTrustBadges";
 import { useT } from "../../../lib/i18n/LocaleContext";
 type Props = {
   title: string;
+  /** English name for tracking when title is translated. */
+  trackName?: string;
   whatsappLink: string;
 };
 
@@ -72,7 +74,7 @@ const PayBadge = styled.p`
   }
 `;
 
-export default function ChauffeurFinalCta({ title, whatsappLink }: Props) {
+export default function ChauffeurFinalCta({ title, trackName, whatsappLink }: Props) {
   const tt = useT();
   return (
     <FinalCta>
@@ -89,7 +91,7 @@ export default function ChauffeurFinalCta({ title, whatsappLink }: Props) {
             trackWhatsAppClick({
               source: "chauffeur_final_cta",
               label: "Book on WhatsApp",
-              vehicle: title,
+              vehicle: trackName ?? title,
             })
           }
         >

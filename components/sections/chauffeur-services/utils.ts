@@ -3,6 +3,7 @@ export { buildWhatsAppLink } from "../../../lib/whatsapp";
 import { brand } from "../../../lib/brand";
 import { FULL_DAY_HOURS } from "../../../lib/serviceHours";
 
+import { localizedVehicleName } from "../../../lib/i18n/vehicleNames";
 import { enT } from "../../../lib/i18n/messages";
 import { formatNumber, numberTag } from "../../../lib/i18n/numbers";
 import type { TFunction } from "../../../lib/i18n/messages";
@@ -107,14 +108,15 @@ export const FULL_DAY_HOURS_LINE =
   (tt: TFunction) => (tt("utils.each-full-day-is-up", { hours: FULL_DAY_HOURS }));
 
 // "Mercedes S Class with driver" -> "Mercedes S Class"
-export function getVehicleName(car: Car): string {
-  const raw = (car.title || "").replace(/\s+(with|for hire).*$/i, "").trim();
-  return raw || "Luxury Vehicle";
+// With a translator, other languages get the name from messages/<locale>/vehicle-names.json (English fallback).
+export function getVehicleName(car: Car, tt: TFunction = enT): string {
+  const raw = (car.title || "").replace(/\s+(with|for hire).*$/i, "").trim() || "Luxury Vehicle";
+  return localizedVehicleName(tt.locale, raw);
 }
 
 export function getSeoKeyword(car: Car, tt: TFunction = enT): string {
   if (car.seo_keyword) return car.seo_keyword;
-  return tt("vehicle.seo-keyword", { name: getVehicleName(car) });
+  return tt("vehicle.seo-keyword", { name: getVehicleName(car, tt) });
 }
 
 // "R7,850" from the live record, or "" when there is no price
@@ -130,7 +132,7 @@ function seatsText(car: Car, tt: TFunction) {
 
 // One list, used by the visible FAQ and by the FAQPage JSON-LD.
 export function buildFaqs(car: Car, tt: TFunction): FaqItem[] {
-  const name = getVehicleName(car);
+  const name = getVehicleName(car, tt);
   const rate = getDayRate(car, tt);
   const luggage = car.luggage_capacity
     ? tt("utils.and-space-for", { luggage_capacity: car.luggage_capacity, bags: bagsWord(car.luggage_capacity, tt) })
@@ -138,7 +140,7 @@ export function buildFaqs(car: Car, tt: TFunction): FaqItem[] {
 
   return [
     {
-      question: tt("utils.how-much-does-a-with", { aname: withArticle(name) }),
+      question: tt("utils.how-much-does-a-with", { aname: articled(name, tt) }),
       answer: rate
         ? tt("utils.hiring-the-with-a-private", { name, rate, FULL_DAY_HOURS_LINE: FULL_DAY_HOURS_LINE(tt) })
         : tt("utils.pricing-for-the-with-a", { name }),
@@ -148,11 +150,11 @@ export function buildFaqs(car: Car, tt: TFunction): FaqItem[] {
       answer: tt("utils.up-to-8-hours-and", { hours: FULL_DAY_HOURS }),
     },
     {
-      question: tt("utils.can-i-book-a-chauffeur", { aname: withArticle(name) }),
+      question: tt("utils.can-i-book-a-chauffeur", { aname: articled(name, tt) }),
       answer: tt("utils.yes-your-chauffeur-tracks-your", { name }),
     },
     {
-      question: tt("utils.can-i-hire-a-with", { aname: withArticle(name) }),
+      question: tt("utils.can-i-hire-a-with", { aname: articled(name, tt) }),
       answer: tt("utils.yes-the-cape-peninsula-is"),
     },
     {
@@ -184,7 +186,7 @@ export function buildFaqs(car: Car, tt: TFunction): FaqItem[] {
 
 export function getVehicleMetaTitle(car: Car, tt: TFunction = enT): string {
   if (car.meta_title) return car.meta_title;
-  const name = getVehicleName(car);
+  const name = getVehicleName(car, tt);
   const rate = getDayRate(car, tt);
   const withPrice = rate ? tt("vehicle.meta-title-price", { name, rate }) : "";
   if (withPrice && withPrice.length <= 60) return withPrice;
@@ -194,7 +196,7 @@ export function getVehicleMetaTitle(car: Car, tt: TFunction = enT): string {
 
 export function getVehicleMetaDescription(car: Car, tt: TFunction = enT): string {
   if (car.meta_description) return car.meta_description;
-  const name = getVehicleName(car);
+  const name = getVehicleName(car, tt);
   const rate = getDayRate(car, tt);
   const raw = rate
     ? tt("vehicle.meta-desc-price", { name, rate })

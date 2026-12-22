@@ -13,6 +13,7 @@ import { trackWhatsAppClick } from "../../../lib/tracking";
 import { useCurrency } from "../../../context/CurrencyContext";
 import { useMoneyFormat } from "../../common/Money";
 
+import { localizedVehicleName } from "../../../lib/i18n/vehicleNames";
 import { useT } from "../../../lib/i18n/LocaleContext";
 import type { TFunction } from "../../../lib/i18n/messages";
 type Props = {
@@ -353,7 +354,7 @@ export default function PrivateTourVehicles({ items, tourTitle, title }: Props) 
         <Slider ref={sliderRef}>
           {items.map((item, index) => {
             const vehicleLink = buildWhatsAppLink(
-              buildVehicleForTourWhatsAppMessage(item.title, tourTitle)
+              buildVehicleForTourWhatsAppMessage(localizedVehicleName(tt.locale, item.title), tourTitle, tt.locale)
             );
 
             return (
@@ -361,12 +362,12 @@ export default function PrivateTourVehicles({ items, tourTitle, title }: Props) 
                 <CardImage>
                   <VehicleImage
                     image={item.image}
-                    alt={tt("PrivateTourVehicles.available-for", { title: item.title, tourTitle })}
+                    alt={tt("PrivateTourVehicles.available-for", { title: localizedVehicleName(tt.locale, item.title), tourTitle })}
                   />
                 </CardImage>
 
                 <CardBody>
-                  <CardTitle>{item.title}</CardTitle>
+                  <CardTitle>{localizedVehicleName(tt.locale, item.title)}</CardTitle>
 
                   <MetaRow>
                     {item.seats ? (

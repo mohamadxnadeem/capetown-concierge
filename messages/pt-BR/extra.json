@@ -25,5 +25,9 @@
   "tour.stop-type.meal": "refeição",
   "tour.stop-type.optional": "opcional",
   "tour.stop-type.pickup": "embarque",
-  "tour.read-guide": "Leia o nosso guia: {label}"
+  "tour.read-guide": "Leia o nosso guia: {label}",
+  "vehicle.gallery-title": "Um olhar mais de perto no {name}",
+  "vehicle.gallery-default": "Galeria do veículo",
+  "vehicle.gallery-alt-default": "Veículo de luxo",
+  "ChauffeurQuickDetails.review-excerpt": "foi o que fez a viagem ser o que foi"
 }

@@ -25,5 +25,9 @@
   "tour.stop-type.meal": "وجبة",
   "tour.stop-type.optional": "اختيارية",
   "tour.stop-type.pickup": "استقبال",
-  "tour.read-guide": "اقرأ دليلنا: {label}"
+  "tour.read-guide": "اقرأ دليلنا: {label}",
+  "vehicle.gallery-title": "نظرة أقرب على {name}",
+  "vehicle.gallery-default": "معرض السيارة",
+  "vehicle.gallery-alt-default": "سيارة فاخرة",
+  "ChauffeurQuickDetails.review-excerpt": "هو ما جعل الرحلة كما كانت"
 }

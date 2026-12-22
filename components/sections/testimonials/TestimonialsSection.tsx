@@ -12,7 +12,7 @@ import {
 } from "../../../lib/googleReviews";
 
 import { useLocale, useT } from "../../../lib/i18n/LocaleContext";
-import { reviewText, reviewDateLabel, languageName } from "../../../lib/i18n/reviews";
+import { reviewerName, reviewText, reviewDateLabel, languageName } from "../../../lib/i18n/reviews";
 import ReviewsNote from "../../common/ReviewsNote";
 const DEFAULT_COUNT = 27;
 const LONG_REVIEW_CHARS = 280;
@@ -328,7 +328,8 @@ export function ReviewCard({ review }: { review: GoogleReview }) {
   const dateLabel = reviewDateLabel(locale, review.date, review.date_label);
   const isLong = text.length > LONG_REVIEW_CHARS;
   const [expanded, setExpanded] = useState(false);
-  const initial = Array.from(review.reviewer_name.trim())[0] || "G";
+  const displayName = reviewerName(locale, review.reviewer_name);
+  const initial = Array.from(displayName.trim())[0] || "G";
 
   return (
     <Card>
@@ -336,7 +337,7 @@ export function ReviewCard({ review }: { review: GoogleReview }) {
         <Initial aria-hidden="true">{initial}</Initial>
 
         <ClientMeta>
-          <Name>{review.reviewer_name}</Name>
+          <Name>{displayName}</Name>
           <VerifiedBadge>
             <CardGoogle>
               <GoogleG>{tt("TestimonialsSection.g")}</GoogleG>{tt("TestimonialsSection.google-review")}{dateLabel ? tt("TestimonialsSection.text", { date_label: dateLabel }) : ""}

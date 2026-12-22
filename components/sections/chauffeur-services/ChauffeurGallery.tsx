@@ -268,8 +268,10 @@ function MainPhoto({ src, alt, loaded, priority, eager, onLoaded }: PhotoProps) 
   );
 }
 
-export default function ChauffeurGallery({ images, title = "Vehicle Gallery", altName = "Luxury vehicle" }: Props) {
+export default function ChauffeurGallery({ images, title: titleProp, altName: altNameProp }: Props) {
   const tt = useT();
+  const title = titleProp ?? tt("vehicle.gallery-default");
+  const altName = altNameProp ?? tt("vehicle.gallery-alt-default");
   const galleryImages = useMemo(
     () => [...images].sort((a, b) => (a.order || 0) - (b.order || 0)),
     [images]

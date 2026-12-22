@@ -25,5 +25,9 @@
   "tour.stop-type.meal": "обед",
   "tour.stop-type.optional": "по желанию",
   "tour.stop-type.pickup": "встреча",
-  "tour.read-guide": "Читайте наш путеводитель: {label}"
+  "tour.read-guide": "Читайте наш путеводитель: {label}",
+  "vehicle.gallery-title": "Взгляните ближе: {name}",
+  "vehicle.gallery-default": "Галерея автомобиля",
+  "vehicle.gallery-alt-default": "Автомобиль премиум-класса",
+  "ChauffeurQuickDetails.review-excerpt": "это сделало поездку такой, какой она была"
 }

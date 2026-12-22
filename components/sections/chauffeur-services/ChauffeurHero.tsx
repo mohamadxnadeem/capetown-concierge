@@ -9,6 +9,8 @@ import Money from "../../common/Money";
 import { useT, useTl } from "../../../lib/i18n/LocaleContext";
 type Props = {
   title: string;
+  /** English name for tracking when title is translated. */
+  trackName?: string;
   description: string;
   vehicleType?: string;
   seats?: number;
@@ -123,6 +125,7 @@ const PrimaryButton = styled.a`
 
 export default function ChauffeurHero({
   title,
+  trackName,
   description,
   vehicleType,
   seats,
@@ -155,7 +158,7 @@ export default function ChauffeurHero({
                   trackWhatsAppClick({
                     source: "chauffeur_hero",
                     label: "Book on WhatsApp",
-                    vehicle: title,
+                    vehicle: trackName ?? title,
                   })
                 }
               >

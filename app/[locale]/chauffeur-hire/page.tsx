@@ -1,3 +1,4 @@
+import { localizedVehicleName } from "../../../lib/i18n/vehicleNames";
 import type { Metadata } from "next";
 import RelatedLinks from "../../../components/common/RelatedLinks";
 import ChauffeurServicesPage from "../../../components/sections/chauffeur-services/ChauffeurServicesPage";
@@ -88,7 +89,7 @@ async function getVehicles(tt: TFunction, locale: Locale): Promise<FeaturedVehic
           imageArray[0]?.cover_photos ||
           "";
         return {
-          title: car.title ?? rawCar.title,
+          title: localizedVehicleName(locale, car.title ?? rawCar.title),
           description:
             (locale !== "en" ? getContent(locale, "vehicles", String(rawCar.slug ?? ""))?.short_description?.trim() : undefined) ||
             (rawCar.title === "Hyundai Staria" && car.number_of_seats
@@ -104,7 +105,7 @@ async function getVehicles(tt: TFunction, locale: Locale): Promise<FeaturedVehic
               ? vehicleHref(car.slug)
               : "/chauffeur-hire",
           image: featuredPhoto,
-          alt: CARD_ALT_PATTERNS(tt)[index % CARD_ALT_PATTERNS(tt).length](car.title ?? rawCar.title),
+          alt: CARD_ALT_PATTERNS(tt)[index % CARD_ALT_PATTERNS(tt).length](localizedVehicleName(locale, car.title ?? rawCar.title)),
           seats: car.number_of_seats,
           priceUsd: car.price ? Number(String(car.price).replace(/[^0-9.]/g, "")) || undefined : undefined,
         };

@@ -5,6 +5,8 @@ import styled from "styled-components";
 import Link from "next/link";
 import Container from "../../common/Container";
 import { Car, RelatedVehicle } from "./types";
+import { localizedVehicleName } from "../../../lib/i18n/vehicleNames";
+import { buildVehicleWhatsAppMessage } from "../../../lib/whatsapp";
 import {
   FULL_DAY_HOURS_LINE,
   buildFaqs,
@@ -60,7 +62,7 @@ type Props = {
  * Three cards under the H1. All text comes from the vehicle record.
  */
 function buildAuthorityCards(car: Car, tt: TFunction) {
-  const name = getVehicleName(car);
+  const name = getVehicleName(car, tt);
   const seats = car.number_of_seats;
   const rate = getDayRate(car, tt);
   const type = vehicleTypeText(car, tt);
@@ -95,7 +97,7 @@ function buildAuthorityCards(car: Car, tt: TFunction) {
  * Expandable body, three paragraphs, used only when the record has no body.
  */
 function buildAuthorityBody(car: Car, tt: TFunction): string[] {
-  const name = getVehicleName(car);
+  const name = getVehicleName(car, tt);
   const type = vehicleTypeText(car, tt);
   const seats = car.number_of_seats;
 
@@ -295,6 +297,8 @@ export default function ChauffeurDetailView({
 
   // ── Core data ─────────────────────────────
   const safeTitle = car.title || tt("ChauffeurDetailView.chauffeur-vehicle");
+  // Shown to visitors in their language. safeTitle (English) stays for tracking and staff emails.
+  const displayTitle = localizedVehicleName(tt.locale, safeTitle);
 
   // seoKeyword is the full target phrase e.g.
   // "Range Rover Sport Chauffeur Service Cape Town"
@@ -310,7 +314,7 @@ export default function ChauffeurDetailView({
   const heroImage = getPrimaryImage(car);
   const priceUsd = getRateAmount(car) || undefined;
 
-  const mainWhatsAppLink = `https://wa.me/27636746131?text=${encodeURIComponent(`Hi, I'd like to enquire about the ${safeTitle} chauffeur service. Please assist.`)}`;
+  const mainWhatsAppLink = `https://wa.me/27636746131?text=${encodeURIComponent(tt.locale === "en" ? `Hi, I'd like to enquire about the ${safeTitle} chauffeur service. Please assist.` : buildVehicleWhatsAppMessage(displayTitle, tt.locale))}`;
 
   // ── Features & ideal-for ──────────────────
   const features =
@@ -352,7 +356,7 @@ export default function ChauffeurDetailView({
   // Intro sentence under the H1
   // Uses short_description from CMS if available, otherwise generates
   const dayRate = getDayRate(car, tt);
-  const authorityIntro = tt("ChauffeurDetailView.looking-for-a-chauffeur-in", { acar: articled(getVehicleName(car), tt), car2: getVehicleName(car), included: dayRate ? tt("vehicle.from-rate-per-day-fuel", { rate: dayRate }) : "", FULL_DAY_HOURS_LINE: FULL_DAY_HOURS_LINE(tt) });
+  const authorityIntro = tt("ChauffeurDetailView.looking-for-a-chauffeur-in", { acar: articled(getVehicleName(car, tt), tt), car2: getVehicleName(car, tt), included: dayRate ? tt("vehicle.from-rate-per-day-fuel", { rate: dayRate }) : "", FULL_DAY_HOURS_LINE: FULL_DAY_HOURS_LINE(tt) });
 
   // Expand body — uses car.body from CMS if available, otherwise generates
   // vehicle-specific paragraphs (no more generic identical text)
@@ -372,7 +376,8 @@ export default function ChauffeurDetailView({
         If ChauffeurHero currently renders <h1>, change it to <h2> or <p>.
       */}
       <ChauffeurHero
-        title={safeTitle}
+        title={displayTitle}
+        trackName={safeTitle}
         description={description}
         vehicleType={car.vehicle_type}
         seats={car.number_of_seats}
@@ -389,16 +394,20 @@ export default function ChauffeurDetailView({
         <Container>
           <TwoColGrid $single={!galleryImages.length}>
             {!!galleryImages.length && (
-              <ChauffeurGallery images={galleryImages} altName={getVehicleName(car)} />
+              <ChauffeurGallery
+                images={galleryImages}
+                title={tt("vehicle.gallery-title", { name: getVehicleName(car, tt) })}
+                altName={getVehicleName(car, tt)}
+              />
             )}
             <div>
               <ChauffeurQuickDetails
-                title={getVehicleName(car)}
+                title={getVehicleName(car, tt)}
                 seats={car.number_of_seats}
                 luggage={car.luggage_capacity}
                 priceUsd={priceUsd}
               />
-              <ChauffeurDateEnquiry vehicle={safeTitle} />
+              <ChauffeurDateEnquiry vehicle={safeTitle} displayName={displayTitle} />
             </div>
           </TwoColGrid>
         </Container>
@@ -462,7 +471,7 @@ export default function ChauffeurDetailView({
               aria-controls="authority-body"
             >
               <ExpandTitle>
-                {tt("ChauffeurDetailView.why-travellers-choose-the")}{" "}{safeTitle} {tt("ChauffeurDetailView.for-chauffeur-service-in-cape")}</ExpandTitle>
+                {tt("ChauffeurDetailView.why-travellers-choose-the")}{" "}{displayTitle} {tt("ChauffeurDetailView.for-chauffeur-service-in-cape")}</ExpandTitle>
               <ExpandIcon $open={authorityOpen} aria-hidden="true">
                 +
               </ExpandIcon>
@@ -525,7 +534,7 @@ export default function ChauffeurDetailView({
         </Container>
       </Section>
 
-      <ChauffeurFinalCta title={safeTitle} whatsappLink={mainWhatsAppLink} />
+      <ChauffeurFinalCta title={displayTitle} trackName={safeTitle} whatsappLink={mainWhatsAppLink} />
     </PageWrap>
   );
 }

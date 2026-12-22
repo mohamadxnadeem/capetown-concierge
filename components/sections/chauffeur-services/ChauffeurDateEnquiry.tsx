@@ -10,6 +10,8 @@ import { trackWhatsAppClick } from "../../../lib/tracking";
 
 type Props = {
   vehicle: string;
+  /** Name shown in the visitor's language. `vehicle` (English) is kept for tracking and the staff email. */
+  displayName?: string;
 };
 
 type Errors = Partial<Record<"start" | "end" | "guests" | "pickup" | "name", string>>;
@@ -151,7 +153,7 @@ const Note = styled.p`
   text-align: center;
 `;
 
-export default function ChauffeurDateEnquiry({ vehicle }: Props) {
+export default function ChauffeurDateEnquiry({ vehicle, displayName }: Props) {
   const t = useT();
   const locale = useLocale();
   const language = LANGUAGE_FIELD[locale];
@@ -184,7 +186,7 @@ export default function ChauffeurDateEnquiry({ vehicle }: Props) {
 
     const guestCount = Number(guests);
     const message =
-      `${t("dates.msg.intro", { vehicle })}\n` +
+      `${t("dates.msg.intro", { vehicle: displayName ?? vehicle })}\n` +
       `${t("dates.msg.dates", { start: formatDate(start), end: formatDate(end) })}\n` +
       `${t("dates.msg.guests", { guests: guestCount })}\n` +
       `${t("dates.msg.pickup", { pickup: pickup.trim() })}\n` +
