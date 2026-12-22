@@ -297,8 +297,7 @@ export default function PrivateTourGallery({ title, photos }: Props) {
                 <SmartImage
                   src={activePhoto}
                   alt={tt("PrivateTourGallery.photo-of", { title, v: activeIndex + 1, length: sortedPhotos.length })}
-                  priority={activeIndex === 0}
-                  sizes="100vw"
+                                    sizes="100vw"
                 />
               )}
             </CinematicLayer>

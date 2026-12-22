@@ -4,7 +4,7 @@ import Link from "next/link";
 import styled from "styled-components";
 import Container from "../../common/Container";
 import SmartImage from "../../common/SmartImage";
-import RotatingImage from "../../common/RotatingImage";
+import { blackHeroEyebrow, blackHeroSurface } from "../../common/blackHero";
 import Money from "../../common/Money";
 import ChauffeurGallery from "../chauffeur-services/ChauffeurGallery";
 import { trackWhatsAppClick } from "../../../lib/tracking";
@@ -22,14 +22,29 @@ const Wrapper = styled.main`
   padding-bottom: 80px;
 `;
 
-const HeroImage = styled.div`
+const Banner = styled.section`
+  ${blackHeroSurface}
+  padding: 110px 0 56px;
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.md}) {
+    padding: 140px 0 72px;
+  }
+`;
+
+const PhotoSection = styled.section`
+  padding: 32px 0 0;
+`;
+
+const PhotoFrame = styled.div`
   position: relative;
   width: 100%;
-  height: 360px;
+  height: 300px;
+  border-radius: 20px;
+  overflow: hidden;
   background: ${({ theme }) => theme.colors.backgroundSoft};
 
   @media (min-width: ${({ theme }) => theme.breakpoints.md}) {
-    height: 520px;
+    height: 480px;
   }
 `;
 
@@ -57,17 +72,12 @@ const Layout = styled.div`
 `;
 
 const Eyebrow = styled.div`
-  color: ${({ theme }) => theme.colors.primary};
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  margin-bottom: 8px;
+  ${blackHeroEyebrow}
 `;
 
 const Title = styled.h1`
-  margin: 0 0 8px;
-  color: ${({ theme }) => theme.colors.heading};
+  margin: 0;
+  color: white;
   font-size: 2rem;
   line-height: 1.15;
 
@@ -271,10 +281,6 @@ interface Props {
 
 export default function HotelDetailView({ hotel }: Props) {
   const photo = getHotelPrimaryPhoto(hotel);
-  const heroImages = [...(hotel.cover_photos ?? [])]
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-    .map((p) => p?.cover_photos)
-    .filter((u): u is string => Boolean(u));
   const area = getHotelAreaDisplay(hotel);
   const rate = getHotelNightlyRate(hotel);
   const stars = starsDisplay(hotel.star_rating);
@@ -288,25 +294,12 @@ export default function HotelDetailView({ hotel }: Props) {
 
   return (
     <Wrapper>
-      {heroImages.length > 1 ? (
-        <HeroImage>
-          <RotatingImage
-            images={heroImages}
-            alt={`${hotel.name}, luxury hotel in ${area}`}
-            priority
-            sizes="100vw"
-          />
-        </HeroImage>
-      ) : photo ? (
-        <HeroImage>
-          <SmartImage
-            src={photo}
-            alt={`${hotel.name}, luxury hotel in ${area}`}
-            priority
-            sizes="100vw"
-          />
-        </HeroImage>
-      ) : null}
+      <Banner>
+        <Container>
+          <Eyebrow>Luxury hotel · {area}</Eyebrow>
+          <Title>{hotel.name}</Title>
+        </Container>
+      </Banner>
 
       {hotel.cover_photos && hotel.cover_photos.length > 1 ? (
         <GallerySection>
@@ -314,14 +307,20 @@ export default function HotelDetailView({ hotel }: Props) {
             <ChauffeurGallery images={hotel.cover_photos} title="Hotel Gallery" />
           </Container>
         </GallerySection>
+      ) : photo ? (
+        <PhotoSection>
+          <Container>
+            <PhotoFrame>
+              <SmartImage src={photo} alt={`${hotel.name}, luxury hotel in ${area}`} sizes="(max-width: 1200px) 100vw, 1200px" />
+            </PhotoFrame>
+          </Container>
+        </PhotoSection>
       ) : null}
 
       <ContentSection>
         <Container>
           <Layout>
             <div>
-              <Eyebrow>Luxury hotel · {area}</Eyebrow>
-              <Title>{hotel.name}</Title>
               {stars ? (
                 <StarsRow aria-label={`${hotel.star_rating}-star hotel`}>
                   {stars}

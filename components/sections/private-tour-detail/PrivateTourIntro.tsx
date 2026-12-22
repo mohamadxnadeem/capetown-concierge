@@ -2,27 +2,22 @@
 
 import styled from "styled-components";
 import { googleSummary } from "../../../lib/googleReviews";
+import { blackHeroEyebrow } from "../../common/blackHero";
 import Money from "../../common/Money";
 
 import { useT } from "../../../lib/i18n/LocaleContext";
 import type { TFunction } from "../../../lib/i18n/messages";
 const SectionHeader = styled.div`
   max-width: 860px;
-  margin-bottom: 28px;
 `;
 
 const SectionEyebrow = styled.div`
-  margin-bottom: 10px;
-  color: ${({ theme }) => theme.colors.primary};
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  ${blackHeroEyebrow}
 `;
 
 const Title = styled.h1`
   font-size: 2.5rem;
-  color: ${({ theme }) => theme.colors.heading};
+  color: white;
   margin: 0 0 16px;
   line-height: 1.05;
 
@@ -32,7 +27,7 @@ const Title = styled.h1`
 `;
 
 const SubText = styled.p`
-  color: ${({ theme }) => theme.colors.textMuted};
+  color: rgba(255, 255, 255, 0.88);
   line-height: 1.8;
   margin: 0;
   max-width: 860px;
@@ -52,9 +47,9 @@ const TrustBadge = styled.div`
   align-items: center;
   padding: 0 12px;
   border-radius: 999px;
-  background: rgba(11, 91, 51, 0.06);
-  border: 1px solid rgba(11, 91, 51, 0.1);
-  color: ${({ theme }) => theme.colors.heading};
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: white;
   font-size: 0.84rem;
   font-weight: 700;
 `;
@@ -72,9 +67,9 @@ const QuickInfoBadge = styled.div`
   align-items: center;
   padding: 0 14px;
   border-radius: 999px;
-  background: rgba(11, 91, 51, 0.08);
-  border: 1px solid rgba(11, 91, 51, 0.12);
-  color: ${({ theme }) => theme.colors.primary};
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: white;
   font-size: 0.9rem;
   font-weight: 700;
 `;
@@ -99,7 +94,7 @@ const AlertTitle = styled.div`
 
 const AlertText = styled.p`
   margin: 0;
-  color: ${({ theme }) => theme.colors.textMuted};
+  color: rgba(255, 255, 255, 0.82);
   line-height: 1.75;
 `;
 

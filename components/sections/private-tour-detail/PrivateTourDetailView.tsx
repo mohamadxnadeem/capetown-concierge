@@ -21,6 +21,7 @@ import { selectReviews, tourReviewTags } from "../../../lib/googleReviews";
 import PrivateTourFaq from "./PrivateTourFaq";
 import PrivateTourRelatedTours from "./PrivateTourRelatedTours";
 import PrivateTourCta from "./PrivateTourCta";
+import { blackHeroSurface } from "../../common/blackHero";
 import Breadcrumbs from "../../common/Breadcrumbs";
 import RelatedLinks from "../../common/RelatedLinks";
 import { getTourSeo, fixTourText } from "../../../lib/tourSeo";
@@ -35,6 +36,15 @@ import {
 import { useLocale, useT } from "../../../lib/i18n/LocaleContext";
 const PageWrap = styled.main`
   background: ${({ theme }) => theme.colors.background};
+`;
+
+const BlackBanner = styled.section`
+  ${blackHeroSurface}
+  padding: 56px 0 48px;
+
+  @media (min-width: ${({ theme }) => theme.breakpoints.md}) {
+    padding: 72px 0 64px;
+  }
 `;
 
 const Section = styled.section`
@@ -87,16 +97,7 @@ export default function PrivateTourDetailView({
           { label: seo?.cardName || safeTourTitle },
         ]}
       />
-      <Section>
-        <Container>
-          <PrivateTourGallery
-            title={seo?.imageAlt || safeTourTitle}
-            photos={experience.cover_photos || []}
-          />
-        </Container>
-      </Section>
-
-      <Section>
+      <BlackBanner>
         <Container>
           <PrivateTourIntro
             title={heading}
@@ -108,9 +109,18 @@ export default function PrivateTourDetailView({
             trustBadges={content.trustBadges}
           />
         </Container>
+      </BlackBanner>
+
+
+
+      <Section>
+        <Container>
+          <PrivateTourGallery
+            title={seo?.imageAlt || safeTourTitle}
+            photos={experience.cover_photos || []}
+          />
+        </Container>
       </Section>
-
-
 
       {/* <Section>
         <Container>
