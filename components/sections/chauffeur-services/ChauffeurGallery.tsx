@@ -14,21 +14,11 @@ type Props = {
   altName?: string;
 };
 
-const FRAME_RATIO = 3 / 2;
-const MAX_CROP = 0.15;
 const SWIPE_MIN_PX = 40;
 const TRANSITION_MS = 520;
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 /* For the outgoing photo: stays opaque a little longer, so crossfading never dips. */
 const EASE_OUT_LATE = "cubic-bezier(0.4, 0, 0.9, 0.6)";
-
-type Size = { width: number; height: number };
-
-/** Share of the photo that object-fit: cover would cut off in a 3:2 frame. */
-function coverCrop({ width, height }: Size) {
-  const ratio = width / height;
-  return 1 - Math.min(ratio / FRAME_RATIO, FRAME_RATIO / ratio);
-}
 
 const GalleryWrap = styled.div`
   display: grid;
@@ -101,26 +91,6 @@ const ImageLayer = styled.div`
   position: absolute;
   inset: 0;
   overflow: hidden;
-`;
-
-/* Decorative blurred, enlarged copy of the same photo. Fills the frame when the whole photo is shown. */
-const BlurBackdrop = styled.div`
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-
-  img {
-    object-fit: cover;
-    filter: blur(28px);
-    transform: scale(1.15);
-  }
-
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: rgba(255, 255, 255, 0.22);
-  }
 `;
 
 const GalleryOverlay = styled.div`
@@ -262,42 +232,26 @@ const ThumbButton = styled.button<{ $active: boolean }>`
 type PhotoProps = {
   src: string;
   alt: string;
-  size?: Size;
   loaded: boolean;
   priority?: boolean;
   eager: boolean;
-  onLoaded: (src: string, size?: Size) => void;
+  onLoaded: (src: string) => void;
 };
 
 /**
- * One photo in the 3:2 frame. Cover when the crop is small, otherwise the whole photo
- * over a blurred copy of itself. The blur and the photo fade in together, once, when first
- * loaded. They are never unmounted, so nothing blinks when the photo becomes visible again.
+ * One photo filling the 3:2 frame (zoomed to cover, centred). It fades in once, when first
+ * loaded, and is never unmounted, so nothing blinks when the photo becomes visible again.
  */
-function MainPhoto({ src, alt, size, loaded, priority, eager, onLoaded }: PhotoProps) {
-  const showWhole = size ? coverCrop(size) > MAX_CROP : false;
-
-  const finish = (img: HTMLImageElement, ok: boolean) => {
-    onLoaded(
-      src,
-      ok && img.naturalWidth && img.naturalHeight
-        ? { width: img.naturalWidth, height: img.naturalHeight }
-        : undefined
-    );
-  };
+function MainPhoto({ src, alt, loaded, priority, eager, onLoaded }: PhotoProps) {
+  const finish = () => onLoaded(src);
 
   return (
     <ImageLayer>
       <ImageFade $loaded={loaded}>
-        {showWhole && (
-          <BlurBackdrop aria-hidden="true">
-            <Image src={src} alt="" aria-hidden="true" fill sizes="96px" quality={75} loading="eager" />
-          </BlurBackdrop>
-        )}
         <Image
           ref={(img) => {
             /* Already in the cache before React attached its load handler. */
-            if (img && !loaded && img.complete && img.naturalWidth) finish(img, true);
+            if (img && !loaded && img.complete && img.naturalWidth) finish();
           }}
           src={src}
           alt={alt}
@@ -305,9 +259,9 @@ function MainPhoto({ src, alt, size, loaded, priority, eager, onLoaded }: PhotoP
           priority={priority}
           loading={priority ? undefined : eager ? "eager" : "lazy"}
           sizes="(max-width: 1200px) 100vw, 60vw"
-          style={{ objectFit: showWhole ? "contain" : "cover", objectPosition: "center" }}
-          onLoad={(event) => finish(event.currentTarget, true)}
-          onError={(event) => finish(event.currentTarget, false)}
+          style={{ objectFit: "cover", objectPosition: "center" }}
+          onLoad={finish}
+          onError={finish}
         />
       </ImageFade>
     </ImageLayer>
@@ -325,7 +279,6 @@ export default function ChauffeurGallery({ images, title = "Vehicle Gallery", al
   const [active, setActive] = useState(0);
   /* The last photo that was really on screen, held opaque while the active one is still loading. */
   const [held, setHeld] = useState<number | null>(null);
-  const [sizes, setSizes] = useState<Record<string, Size>>({});
   const [loaded, setLoaded] = useState<Record<string, boolean>>({});
 
   const activeRef = useRef(0);
@@ -345,8 +298,7 @@ export default function ChauffeurGallery({ images, title = "Vehicle Gallery", al
     });
   }, [active]);
 
-  const handleLoaded = (src: string, size?: Size) => {
-    if (size) setSizes((prev) => (prev[src] ? prev : { ...prev, [src]: size }));
+  const handleLoaded = (src: string) => {
     if (!loadedRef.current[src]) {
       loadedRef.current = { ...loadedRef.current, [src]: true };
       setLoaded(loadedRef.current);
@@ -451,7 +403,6 @@ export default function ChauffeurGallery({ images, title = "Vehicle Gallery", al
                 <MainPhoto
                   src={src}
                   alt={tt("ChauffeurGallery.chauffeur-cape-town-photo", { altName, v: index + 1 })}
-                  size={sizes[src]}
                   loaded={!!loaded[src]}
                   priority={index === 0}
                   eager={warm}
