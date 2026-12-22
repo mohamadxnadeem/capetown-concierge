@@ -6,9 +6,11 @@ import Container from "../../common/Container";
 import { trackWhatsAppClick } from "../../../lib/tracking";
 import Money from "../../common/Money";
 
-import { useT } from "../../../lib/i18n/LocaleContext";
+import { useT, useTl } from "../../../lib/i18n/LocaleContext";
 type Props = {
   title: string;
+  /** English name for tracking when title is translated. */
+  trackName?: string;
   description: string;
   vehicleType?: string;
   seats?: number;
@@ -123,6 +125,7 @@ const PrimaryButton = styled.a`
 
 export default function ChauffeurHero({
   title,
+  trackName,
   description,
   vehicleType,
   seats,
@@ -131,6 +134,7 @@ export default function ChauffeurHero({
   whatsappLink,
 }: Props) {
   const tt = useT();
+  const tl = useTl();
   return (
     <Hero>
       <HeroContent>
@@ -140,7 +144,7 @@ export default function ChauffeurHero({
             <HeroTitle>{title}</HeroTitle>
             <HeroText>{description}</HeroText>
             <HeroMeta>
-              {vehicleType && <HeroMetaItem>{vehicleType}</HeroMetaItem>}
+              {vehicleType && <HeroMetaItem>{tl(vehicleType)}</HeroMetaItem>}
               {seats && <HeroMetaItem>{seats} {tt("ChauffeurHero.seats")}</HeroMetaItem>}
               {luggage && <HeroMetaItem>{luggage} {tt("ChauffeurHero.luggage")}</HeroMetaItem>}
               {priceUsd ? <HeroMetaItem><Money usd={priceUsd} /></HeroMetaItem> : null}
@@ -154,7 +158,7 @@ export default function ChauffeurHero({
                   trackWhatsAppClick({
                     source: "chauffeur_hero",
                     label: "Book on WhatsApp",
-                    vehicle: title,
+                    vehicle: trackName ?? title,
                   })
                 }
               >

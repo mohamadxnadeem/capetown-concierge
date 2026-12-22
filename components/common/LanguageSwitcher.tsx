@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import styled, { keyframes, css } from "styled-components";
@@ -13,7 +14,8 @@ import {
   withLocalePrefix,
   type Locale,
 } from "../../lib/i18n/config";
-import { useLocale, useT } from "../../lib/i18n/LocaleContext";
+import { useLocale, useT, useTl } from "../../lib/i18n/LocaleContext";
+import { useMobilePanelTop } from "../../lib/useMobilePanel";
 import { englishSlugFor, localizedSlug, type ContentKind } from "../../lib/i18n/slugs";
 
 const slideDown = keyframes`
@@ -87,18 +89,26 @@ const Wrap = styled.div`
   position: relative;
 `;
 
-const Panel = styled.div<{ $visible: boolean }>`
+const Panel = styled.div<{ $visible: boolean; $fixedTop?: number | null }>`
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
   z-index: 9999;
   width: 260px;
 
-  @media (max-width: 767px) {
-    width: min(260px, calc(100vw - 24px));
-    right: 0;
-    left: auto;
-  }
+  ${({ $fixedTop }) =>
+    $fixedTop != null &&
+    css`
+      position: fixed;
+      top: ${$fixedTop}px;
+      left: 12px;
+      right: 12px;
+      width: auto;
+      max-width: none;
+      max-height: calc(100dvh - ${$fixedTop}px - 12px);
+      overflow-y: auto;
+      z-index: 10000;
+    `}
   border-radius: 18px;
   background: rgba(6, 32, 18, 0.97);
   backdrop-filter: blur(20px);
@@ -192,7 +202,7 @@ const SLUG_KINDS: Record<string, ContentKind> = {
 };
 
 /** Splits a browser path into its locale and the English path of the page. */
-function parsePath(pathname: string): { locale: Locale; englishPath: string } {
+export function parsePath(pathname: string): { locale: Locale; englishPath: string } {
   const parts = pathname.split("/").filter(Boolean);
   let locale: Locale = "en";
   // Server rendering can see the internal /en/... path that English pages are rewritten to.
@@ -209,7 +219,7 @@ function parsePath(pathname: string): { locale: Locale; englishPath: string } {
   return { locale, englishPath: "/" + parts.join("/") };
 }
 
-function pathFor(target: Locale, englishPath: string): string {
+export function pathFor(target: Locale, englishPath: string): string {
   const parts = englishPath.split("/").filter(Boolean);
   const kind = SLUG_KINDS[parts[0] ?? ""];
   if (kind && parts[1]) parts[1] = localizedSlug(target, kind, parts[1]);
@@ -232,11 +242,16 @@ export default function LanguageSwitcher() {
   const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const tl = useTl();
+  const mobileTop = useMobilePanelTop(open, ref);
 
   useEffect(() => {
     if (!open) return;
     const onClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (ref.current?.contains(target) || panelRef.current?.contains(target)) return;
+      setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("mousedown", onClick);
@@ -254,6 +269,35 @@ export default function LanguageSwitcher() {
 
   const label = t("switcher.label") || "Language";
 
+  const panel = (
+    <Panel ref={panelRef} $visible={open} $fixedTop={mobileTop} role="listbox" aria-label={label}>
+      <PanelHeader>
+        <PanelTitle>{tl("Select Language")}</PanelTitle>
+      </PanelHeader>
+      <OptionList>
+        {LOCALES.map((l) => (
+          <OptionRow
+            key={l}
+            href={pathFor(l, englishPath)}
+            hrefLang={l}
+            lang={l}
+            role="option"
+            aria-selected={l === current}
+            $active={l === current}
+            tabIndex={open ? 0 : -1}
+            onClick={() => {
+              rememberChoice(l);
+              setOpen(false);
+            }}
+          >
+            <RowName>{LOCALE_LABEL[l]}</RowName>
+            {l === current ? <ActiveDot /> : <RowShort>{LOCALE_SHORT[l]}</RowShort>}
+          </OptionRow>
+        ))}
+      </OptionList>
+    </Panel>
+  );
+
   return (
     <Wrap ref={ref}>
       <Pill
@@ -268,32 +312,7 @@ export default function LanguageSwitcher() {
         <Chevron $open={open}>▼</Chevron>
       </Pill>
 
-      <Panel $visible={open} role="listbox" aria-label={label}>
-        <PanelHeader>
-          <PanelTitle>Select Language</PanelTitle>
-        </PanelHeader>
-        <OptionList>
-          {LOCALES.map((l) => (
-            <OptionRow
-              key={l}
-              href={pathFor(l, englishPath)}
-              hrefLang={l}
-              lang={l}
-              role="option"
-              aria-selected={l === current}
-              $active={l === current}
-              tabIndex={open ? 0 : -1}
-              onClick={() => {
-                rememberChoice(l);
-                setOpen(false);
-              }}
-            >
-              <RowName>{LOCALE_LABEL[l]}</RowName>
-              {l === current ? <ActiveDot /> : <RowShort>{LOCALE_SHORT[l]}</RowShort>}
-            </OptionRow>
-          ))}
-        </OptionList>
-      </Panel>
+      {open && (mobileTop != null ? createPortal(panel, document.body) : panel)}
     </Wrap>
   );
 }
