@@ -10,12 +10,12 @@ import {
   buildFaqs,
   buildWhatsAppLink,
   getDayRate,
+  vehicleTypeText,
+  articled,
+  articledCap,
   getVehicleName,
   getBaseDailyRate,
   getRateAmount,
-  formatVehicleType,
-  withArticle,
-  capitalise,
   getPrimaryImage,
   stripHtml,
 } from "./utils";
@@ -62,25 +62,25 @@ type Props = {
 function buildAuthorityCards(car: Car, tt: TFunction) {
   const name = getVehicleName(car);
   const seats = car.number_of_seats;
-  const rate = getDayRate(car);
-  const type = formatVehicleType(car.vehicle_type);
+  const rate = getDayRate(car, tt);
+  const type = vehicleTypeText(car, tt);
   const idealFor = car.ideal_for;
 
   const card1 = {
     title: tt("ChauffeurDetailView.chauffeur-cape-town-private-polished", { name }),
     text: seats
-      ? tt("ChauffeurDetailView.a-with-room-for-up", { A_type: capitalise(withArticle(type)), seats, bags: car.luggage_capacity ? ` and ${car.luggage_capacity} ${car.luggage_capacity === 1 ? "bag" : "bags"}` : "" })
-      : tt("ChauffeurDetailView.a-chosen-for-comfort-presence", { A_type: capitalise(withArticle(type)) }),
+      ? tt("ChauffeurDetailView.a-with-room-for-up", { A_type: articledCap(type, tt), seats, bags: car.luggage_capacity ? tt(car.luggage_capacity === 1 || (tt.locale === "ru" && car.luggage_capacity % 10 === 1 && car.luggage_capacity % 100 !== 11) ? "vehicle.and-1-bag" : "vehicle.and-n-bags", { n: car.luggage_capacity }) : "" })
+      : tt("ChauffeurDetailView.a-chosen-for-comfort-presence", { A_type: articledCap(type, tt) }),
   };
 
   const primaryUse =
     idealFor && idealFor.length > 0
-      ? idealFor.slice(0, 2).join(" and ").toLowerCase()
+      ? idealFor.slice(0, 2).join(tt("vehicle.and-join")).toLowerCase()
       : tt("ChauffeurDetailView.airport-transfers-and-private-touring");
 
   const card2 = {
     title: tt("ChauffeurDetailView.full-day-hire-your-itinerary"),
-    text: tt("ChauffeurDetailView.perfect-for-the-cape-peninsula", { primaryUse, included: rate ? `, from ${rate} per vehicle per day with fuel included` : "", FULL_DAY_HOURS_LINE: FULL_DAY_HOURS_LINE(tt) }),
+    text: tt("ChauffeurDetailView.perfect-for-the-cape-peninsula", { primaryUse, included: rate ? tt("vehicle.from-rate-per-vehicle-day-fuel", { rate }) : "", FULL_DAY_HOURS_LINE: FULL_DAY_HOURS_LINE(tt) }),
   };
 
   const card3 = {
@@ -96,10 +96,10 @@ function buildAuthorityCards(car: Car, tt: TFunction) {
  */
 function buildAuthorityBody(car: Car, tt: TFunction): string[] {
   const name = getVehicleName(car);
-  const type = formatVehicleType(car.vehicle_type);
+  const type = vehicleTypeText(car, tt);
   const seats = car.number_of_seats;
 
-  const para1 = tt("ChauffeurDetailView.choosing-a-chauffeur-in-cape", { aname: withArticle(name), name2: name, a_type: withArticle(type), passengers: seats ? ` for up to ${seats} passengers` : "" });
+  const para1 = tt("ChauffeurDetailView.choosing-a-chauffeur-in-cape", { aname: articled(name, tt), name2: name, a_type: articled(type, tt), passengers: seats ? tt("vehicle.for-up-to-passengers", { seats }) : "" });
 
   const para2 = tt("ChauffeurDetailView.our-travellers-use-the-for", { name });
 
@@ -351,8 +351,8 @@ export default function ChauffeurDetailView({
 
   // Intro sentence under the H1
   // Uses short_description from CMS if available, otherwise generates
-  const dayRate = getDayRate(car);
-  const authorityIntro = tt("ChauffeurDetailView.looking-for-a-chauffeur-in", { acar: withArticle(getVehicleName(car)), car2: getVehicleName(car), included: dayRate ? `, from ${dayRate} per day with fuel included` : "", FULL_DAY_HOURS_LINE: FULL_DAY_HOURS_LINE(tt) });
+  const dayRate = getDayRate(car, tt);
+  const authorityIntro = tt("ChauffeurDetailView.looking-for-a-chauffeur-in", { acar: articled(getVehicleName(car), tt), car2: getVehicleName(car), included: dayRate ? tt("vehicle.from-rate-per-day-fuel", { rate: dayRate }) : "", FULL_DAY_HOURS_LINE: FULL_DAY_HOURS_LINE(tt) });
 
   // Expand body — uses car.body from CMS if available, otherwise generates
   // vehicle-specific paragraphs (no more generic identical text)
